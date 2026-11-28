@@ -56,6 +56,9 @@ const jobs = ['Allflame', 'Standard'].flatMap((league) =>
     types.map((type) => ({ league, family, type })),
   ),
 );
+for (const type of ['Thread', 'AllflameEmber', 'DeliriumOrb']) {
+  jobs.push({ league: 'Covens', family: 'exchange', type });
+}
 const results = Array.from({ length: jobs.length });
 let next = 0;
 await Promise.all(

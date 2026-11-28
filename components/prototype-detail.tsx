@@ -5,7 +5,7 @@ import {
   mapRequirementTiles,
   historicalCostRows,
   matchingSingleRun,
-  quoteInChaos,
+  matchingRuns,
   displayedCosts,
   relativeActivity,
 } from '../lib/presentation';
@@ -26,7 +26,7 @@ import {
   type EvidencePage,
 } from '../lib/model';
 import { setupItemName } from '../lib/artwork';
-import { covensItemName } from '../lib/covens-labels';
+import { covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ObservedDelirium } from './observed-delirium';
 import { SemanticIcon } from './semantic-icon';
 
@@ -91,6 +91,7 @@ export default function PrototypeDetail({
   const price = recordedDivinePrice(s, evidence);
   const costs = displayedCosts(s, evidence);
   const costRows = historicalCostRows(s, evidence);
+  const threadCost = costRows.find(row => row.name === 'Threads');
   const covens = matchingSingleRun(s, evidence)?.covens;
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
@@ -98,7 +99,7 @@ export default function PrototypeDetail({
   return (
     <>
       <p className="wl-breadcrumb">
-        <SemanticIcon name="public" size={24} fallback={<Globe size={14} />} /> Public strategy ·{' '}
+        <SemanticIcon name="public" size={24} fallback={<Globe size={14} />} /> {s.scope === 'frozen' ? 'Frozen strategy' : 'Public strategy'} ·{' '}
         {s.league || 'League not recorded'} · Revision {number(s.revision, 0)}
       </p>
       <header className="wl-hero">
@@ -236,16 +237,15 @@ export default function PrototypeDetail({
           <div className="wl-setup-pane">
             <span className="wl-field-label">{s.league === 'Covens' ? 'Map setup' : 'Scarabs and map setup'}</span>
             {covens?.threads?.map(slot => {
-              const each = quoteInChaos(slot.price_each, price);
               return <div className="wl-setup-line" key={slot.slot}>
-                <span>{covensItemName(slot.id)} · {slot.paid} paid · {slot.granted} granted</span>
-                <strong>{slot.paused ? 'Paused' : slot.paid === 0 ? '0c/map'
-                  : each === null ? 'Price unknown' : `${money(slot.paid * each)}/map before Atlas savings`}</strong>
+                <ItemName name={covensItemName(slot.id)} threadFallback> ×{slot.paid}{slot.granted > 0 && ` · ${slot.granted} granted`}</ItemName>
+                <strong>{slot.paused ? 'Paused' : slot.paid === 0 ? '0c/map' : slot.price_each
+                  ? `${covensPriceLabel(slot.price_each)} each` : 'Price unknown'}</strong>
               </div>;
             })}
             {covens?.ember && (
               <div className="wl-setup-line">
-                <span>{covensItemName(covens.ember.id)}</span>
+                <ItemName name={covensItemName(covens.ember.id)} />
                 <strong>{covens.ember.price_each
                   ? `${money(covens.ember.price_each.amount, covens.ember.price_each.unit === 'divine' ? 'd' : 'c')} each`
                   : 'Price unknown'}</strong>
@@ -301,7 +301,7 @@ export default function PrototypeDetail({
               costRows.map((row) => (
                 <div className="wl-setup-line" key={row.name}>
                   <span>{row.name}</span>
-                  <strong>{money(row.value)}</strong>
+                  <strong>{row.estimated && '≈'}{row.value === null ? 'Unknown' : money(row.value)}</strong>
                 </div>
               ))
             ) : (
@@ -315,19 +315,22 @@ export default function PrototypeDetail({
               <strong>{money(e.all_in_cost_per_map_chaos)}</strong>
             </div>
             <p className="footnote">
-              {s.league === 'Covens' ? 'Historical prices. The all-in cost includes paid Threads after any Atlas savings.' : 'Historical prices. Base map and rolling costs remain combined.'}
+              {threadCost?.estimated ? 'Estimates use paid Thread prices before Atlas savings. All-in is the recorded cost.'
+                : threadCost?.value === null ? 'The recorded costs do not give an exact Thread split.'
+                : threadCost && costRows[0].estimated ? 'Threads use the saved Atlas discount. The share does not record whether that discount was applied to the original investment.'
+                : threadCost ? 'Threads use the recorded slot prices. The remaining cost is calculated from the recorded all-in total.'
+                : s.league === 'Covens' ? 'Historical prices. The all-in cost includes paid Threads after any Atlas savings.' : 'Historical prices. Base map and rolling costs remain combined.'}
             </p>
           </div>
           <div className="wl-setup-pane">
-            <span className="wl-field-label">Map requirements</span>
+            <span className="wl-field-label">Map averages{s.coverage.map_count != null &&
+              ` · ${number(s.coverage.map_count, 0)} ${s.coverage.map_count === 1 ? 'map' : 'maps'}`}</span>
             <ObservedDelirium strategy={s} evidence={evidence} />
             <div className="wl-requirements">
-              {mapRequirementTiles(o).map(([title, value]) => (
-                <div className="wl-requirement" key={String(title)}>
+              {mapRequirementTiles(o, s.league, matchingRuns(s, evidence)).map(([title, value]) => (
+                <div className="wl-requirement" key={title}>
                   <span>{title}</span>
-                  <strong>
-                    {value == null ? '—' : `${number(value as number)}%`}
-                  </strong>
+                  <strong>{number(value)}%</strong>
                 </div>
               ))}
             </div>

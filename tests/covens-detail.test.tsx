@@ -5,7 +5,9 @@ import { CovensEvidence } from '../components/covens-evidence';
 import PrototypeDetail from '../components/prototype-detail';
 import catalogue from '../lib/vendor/covens-catalogue.json';
 import { atlasChoiceLabel, covensItemName } from '../lib/covens-labels';
+import { artwork } from '../lib/artwork';
 import { historicalCostRows } from '../lib/presentation';
+import { savedThreadSaving } from '../lib/atlas-thread-savings';
 import type { EvidencePage, StrategyDetail } from '../lib/model';
 import type { CovensFields } from '../lib/vendor/covens-reader.mjs';
 import { detail, evidence } from './fixtures.mjs';
@@ -35,22 +37,68 @@ const rendered = (view: React.ReactNode) => {
   host.innerHTML = renderToStaticMarkup(view);
   return host.textContent;
 };
+it('renders paired observations or their separate legacy totals, preserving bands and missing evidence', () => {
+  const { covens, e } = single();
+  const text = () => rendered(<CovensEvidence evidence={e} />);
+  expect(text()).not.toContain('Reward tracks');
+  expect(renderToStaticMarkup(<CovensEvidence evidence={e} />)).not.toContain('<h3>Delirium</h3>');
+  covens.delirium = { resolution: 'exact', levels: [[80, 3]], rewards: [['armour', 2]], pairs: [[80, 'armour', 2]] };
+  expect(text()).toContain('80% · Armour · 2 maps');
+  expect(text()).toContain('80% · 1 map');
+  covens.delirium.resolution = 'bands';
+  expect(text()).toContain('71–80% · Armour · 2 maps');
+  delete covens.delirium.pairs;
+  expect(text()).toContain('71–80% · 3 maps');
+  expect(text()).toContain('Reward tracks: Armour ×2');
+  expect(text()).not.toContain('71–80% · Armour');
+});
 it('itemizes a matching run’s Thread quotes and Ember without billing grants or paused slots', () => {
   const { s, e, r } = single();
   for (const legacy of [r.cost_breakdown, null]) {
     r.cost_breakdown = legacy;
     const text = rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />);
     expect(text).toContain('Bestiary Thread');
-    expect(text).toContain('10c/map before Atlas savings');
+    expect(text).toContain('Bestiary Thread ×1 · 2 granted10c each');
     expect(text).toContain('Allflame Ember of Flesh');
     expect(text).not.toContain('24c/map');
     expect(text).not.toContain('No item setup recorded');
     const rows = historicalCostRows(s, e);
     expect(rows).toContainEqual({ name: 'Allflame Ember of Flesh', value: 4 });
-    expect(rows.some(row => row.name === 'Base map + rolling costs')).toBe(false);
-    expect(rows.reduce((total, row) => total + row.value, 0)).toBe(14);
+    expect(rows).toContainEqual({ name: 'Base map + rolling costs', value: 0, estimated: true });
+    expect(rows).toContainEqual({ name: 'Threads', value: 10, estimated: true });
+    expect(rows.reduce((total, row) => total + row.value!, 0)).toBe(14);
   }
   expect(historicalCostRows(s, { ...e, revision: 999 })).toEqual([]);
+});
+it('shows the same fractional Thread unit price in setup and run evidence', () => {
+  const { s, e, covens } = single();
+  covens.threads![0].price_each = { amount: 0.35, unit: 'chaos' };
+  expect(rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />))
+    .toContain('Bestiary Thread ×1 · 2 granted0.35c each');
+  expect(rendered(<CovensEvidence evidence={e} />)).toContain('Bestiary Thread ×1 · 2 granted · 0.35c each');
+});
+it('uses exact artwork for all supported Covens setup items', () => {
+  for (const id of [...catalogue.threads, ...catalogue.embers, ...catalogue.orbs]) {
+    expect(artwork(covensItemName(id)), id).toMatch(/^https:\/\/web\.poecdn\.com\//);
+  }
+  expect(new Set(catalogue.threads.map(id => artwork(covensItemName(id)))).size).toBe(catalogue.threads.length);
+});
+it('shows matching Thread and Ember images in setup and expanded run evidence, with text-only costs', () => {
+  const { s, e, covens } = single();
+  covens.ember!.id = 'allflame-ember-of-kulemak';
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />);
+  const [setup, breakdown] = host.querySelectorAll('.wl-setup-pane');
+  const icons = [...setup.querySelectorAll('.wl-setup-line img')];
+  expect(icons.map(img => img.getAttribute('src'))).toEqual([
+    expect.stringMatching(/\/BestiaryThread\.png$/), expect.stringMatching(/\/RitualThread\.png$/), expect.stringMatching(/\/AllflameBetrayal\.png$/),
+  ]);
+  expect(icons.every(img => img.getAttribute('alt') === '')).toBe(true);
+  expect(breakdown.querySelector('img')).toBeNull();
+  const evidenceHost = document.createElement('div');
+  evidenceHost.innerHTML = renderToStaticMarkup(<CovensEvidence evidence={e} />);
+  expect([...evidenceHost.querySelectorAll('details img')].map(img => img.getAttribute('src')))
+    .toEqual(icons.map(img => img.getAttribute('src')));
 });
 it.each([
   [{ unit: 'divine', amount: 0.04 }, '0.04d each'],
@@ -71,33 +119,87 @@ it('distinguishes partial, missing and zero spend, using each run’s Divine rat
   covens.orbs = [{ id: 'deli-threaded', used: 5, price_each: { unit: 'chaos', amount: 2 } },
     { id: 'deli-fine', used: 1, price_each: null }];
   const text = () => rendered(<CovensEvidence evidence={e} />);
-  expect(text()).toContain('Recorded orb spend at least 10c');
-  expect(text()).toContain('Fine Delirium Orb · 1 used at price unknown');
+  expect(text()).toContain('Total · at least 10c');
+  expect(text()).toContain('Threaded Delirium Orb ×5 · 10c');
+  expect(text()).toContain('Fine Delirium Orb ×1 · cost unknown');
   e.runs.push({ ...r, ordinal: 2, economics: { ...r.economics, divine_price_chaos: 150 },
     covens: { ...covens, orbs: [{ id: 'deli-fine', used: 2, price_each: { unit: 'divine', amount: 1 } }] } });
   expect(text()).toContain('at least 310c');
+  expect(text()).toContain('Fine Delirium Orb ×3 · at least 300c');
   e.runs.pop();
   r.economics.divine_price_chaos = null;
   covens.orbs = [{ id: 'deli-fine', used: 1, price_each: { unit: 'divine', amount: 1 } }];
-  expect(text()).toContain('Recorded orb spend unknown');
+  expect(text()).toContain('Fine Delirium Orb ×1 · cost unknown');
   covens.orbs = null;
-  expect(text()).toContain('Recorded orb spend unknown');
+  expect(text()).toContain('Total · cost unknown');
   covens.orbs = [];
-  expect(text()).toContain('Recorded orb spend 0c');
+  expect(text()).toContain('Total · 0c');
+});
+it('groups confirmed map modifiers with their denominator and discloses unreadable maps', () => {
+  const { covens, e } = single();
+  covens.atlas_drops = { sum: 300, count: 5 };
+  covens.encounters = { readable: 5, unknown: 1, confirmed: { mirage: 0, beyond: 0, sentinel: 0, wildwood: 0, delirium: 2 } };
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<CovensEvidence evidence={e} />);
+  const group = host.querySelector('section[aria-label="Confirmed encounters"]');
+  expect(group?.querySelector('li')?.textContent).toBe('Delirium · 2/5 maps');
+  expect(host.textContent).toContain('Encounter data unavailable for 1 map.');
+  expect(host.textContent).not.toContain('Atlas Drops');
+  covens.encounters.confirmed.delirium = 0;
+  host.innerHTML = renderToStaticMarkup(<CovensEvidence evidence={e} />);
+  expect(host.textContent).not.toContain('Confirmed encounters');
+  expect(host.textContent).toContain('Encounter data unavailable for 1 map.');
 });
 it('keeps the quoted Thread amount separate when the recorded all-in reflects savings', () => {
   const { s, e, covens } = single();
   s.economics.all_in_cost_per_map_chaos = 11;
   const rows = historicalCostRows(s, e);
   expect(rows).toEqual([
-    { name: 'Threads and other unitemized costs', value: 7 },
+    { name: 'Base map + rolling costs', value: null },
+    { name: 'Threads', value: null },
     { name: 'Allflame Ember of Flesh', value: 4 },
   ]);
+  covens.threads![0].price_each = null;
+  expect(historicalCostRows(s, e)).toEqual(rows);
   covens.threads![0].paid = 0;
   covens.threads![0].price_each = null;
   covens.ember!.price_each = null;
   expect(historicalCostRows(s, e)).toEqual([{ name: 'Other costs · not itemized', value: 11 }]);
   expect(rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />)).toContain('0c/map');
+});
+const planner = 'https://atlas.wraeclastledger.com/?v=3.30.0-atlas#';
+const withSaving = 'AAAABgAAAgEAbJBxdQAA'; // select Subtle Manipulations
+const withoutSaving = 'AAAABgAAAgEABaRxdQAA'; // select its neighbour
+it.each([
+  [planner + withSaving, 0.2], [planner + withoutSaving, 0],
+  [planner + 'AAAABgAAAgABbJBxdQAA', 0], // excluded
+  [planner + 'AAAABgAAAwEBbJBskHF1AAA=', null], // selected and excluded
+  [planner + withSaving.slice(0, -2), null], [planner + 'bad!', null], [null, null],
+  [planner.replace('3.30', '3.29') + withSaving, null],
+  [planner.replace('atlas.wraeclastledger.com', 'pathofpathing.com') + withSaving, 0.2],
+  [planner.replace('atlas.wraeclastledger.com', 'example.com') + withSaving, null],
+] as const)('reads versioned planner allocation %s', (url, expected) => {
+  expect(savedThreadSaving(url)).toBe(expected);
+});
+it('uses the saved tree to budget paid Threads and distinguishes an ambiguous historical remainder', () => {
+  const { s, e } = single();
+  const rows = (fragment: string, allIn: number) => {
+    s.setup.atlas = { url: planner + fragment, points: null, points_max: 150 };
+    s.economics.all_in_cost_per_map_chaos = allIn;
+    return historicalCostRows(s, e).slice(0, 2);
+  };
+  expect(rows(withoutSaving, 15)).toEqual([
+    { name: 'Base map + rolling costs', value: 1, estimated: false },
+    { name: 'Threads', value: 10, estimated: false },
+  ]);
+  expect(rows(withSaving, 13)).toEqual([
+    { name: 'Base map + rolling costs', value: 1, estimated: false },
+    { name: 'Threads', value: 8, estimated: false },
+  ]);
+  expect(rows(withSaving, 15)).toEqual([
+    { name: 'Base map + rolling costs', value: 3, estimated: true },
+    { name: 'Threads', value: 8, estimated: false },
+  ]);
 });
 it('covers the complete versioned catalogue and does not reuse labels from a different tree', () => {
   for (const id of [...catalogue.threads, ...catalogue.embers, ...catalogue.orbs]) {

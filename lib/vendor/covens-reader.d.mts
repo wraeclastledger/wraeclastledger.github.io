@@ -6,11 +6,13 @@ export interface CovensFields {
   version: 1;
   atlas_drops: Samples;
   more_threads: Samples;
+  map_stats?: Record<'rarity' | 'pack' | 'currency' | 'more_maps' | 'div_cards', Samples>;
+  completion_objectives?: number;
   threads: { id: string; slot: number; paid: number; granted: number; paused: boolean; price_each: Quote }[] | null;
   ember: { id: string; price_each: Quote } | null;
   atlas: { version: string; choices: { node: number; option: number | null }[] } | null;
   orbs: Orb[] | null;
-  delirium: { resolution: 'exact' | 'bands'; levels: [number, number][]; rewards: [string, number][] } | null;
+  delirium: { resolution: 'exact' | 'bands'; levels: [number, number][]; rewards: [string, number][]; pairs?: [number, string, number][] } | null;
   encounters: { readable: number; unknown: number; confirmed: Record<Family, number> } | null;
 }
 export function validCovens(value: unknown, maps: unknown): value is CovensFields;

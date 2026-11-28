@@ -98,7 +98,9 @@ export class BrowserController {
           this.set({ page, pages, retainedPage: false });
         }
       } else if (route.view === 'detail') {
-        const detail = await this.api.detail(route.id, signal);
+        const detail = route.snapshot
+          ? await this.api.frozenDetail(route.snapshot, route.id, signal)
+          : await this.api.detail(route.id, signal);
         if (!owns()) return;
         if (detail.id !== route.id) throw new ApiError('invalid');
         this.set({ detail });

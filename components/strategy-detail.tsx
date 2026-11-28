@@ -9,7 +9,7 @@ import {
 import { Table } from './ui/table';
 import { SemanticIcon } from './semantic-icon';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useDisclosure } from '../lib/disclosures';
 
@@ -122,9 +122,13 @@ export function Stat({
 export function ItemName({
   name,
   identity,
+  children,
+  threadFallback = false,
 }: {
   name: string;
   identity?: { kind: string; base?: string | null; chart?: string | null; member?: string } | null;
+  children?: ReactNode;
+  threadFallback?: boolean;
 }) {
   const url = lootArtwork(name, identity);
 
@@ -149,13 +153,15 @@ export function ItemName({
 
           onError={() => setFailed(url)}
         />
+      ) : threadFallback ? (
+        <SemanticIcon name="thread" size={28} fallback={null} />
       ) : (
         <span className="item-artwork-fallback" title="No verified artwork for this item identity">
           <PackageOpen size={18} aria-label="No verified item artwork" />
         </span>
       )}
 
-      <span>{name}</span>
+      <span>{name}{children}</span>
     </span>
   );
 }
@@ -437,7 +443,7 @@ export function LootEvidence({
                   : c.category}
               </span>
               <div className="category-core">
-                <span className={`category-icon${c.category === 'League' || c.category === 'Other' ? ' semantic-category-icon' : ''}`}>
+                <span className={`category-icon${['League', 'Other', 'Threads'].includes(c.category) ? ' semantic-category-icon' : ''}`}>
                   <CategoryArtwork
                     category={c.category}
                     fallback={<Icon size={17} />}

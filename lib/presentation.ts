@@ -1,6 +1,8 @@
 import type { EvidencePage, StrategyDetail } from './model';
 import { setupItemName } from './artwork';
 import { covensItemName } from './covens-labels';
+import { pooledMapMetric, type MapMetric } from './covens-summary';
+import { savedThreadSaving } from './atlas-thread-savings';
 import type { CovensFields } from './vendor/covens-reader.mjs';
 export function matchingRuns(
   s: StrategyDetail,
@@ -126,10 +128,12 @@ export function displayedDelirium(
 
 // Itemize only the matching single historical run. No current prices and no
 // attribution of one run's setup prices to a differently priced pool.
+type CostRow = { name: string; value: number | null; estimated?: boolean };
+
 export function historicalCostRows(
   s: StrategyDetail,
   e: EvidencePage | null | undefined,
-) {
+): CostRow[] {
   const costs = displayedCosts(s, e),
     setup = displayedSetup(s, e);
   const maps = s.coverage.map_count,
@@ -144,7 +148,8 @@ export function historicalCostRows(
       .sort()
       .join('|');
   const scarabCosts = costs?.scarabs ?? [];
-  let complete = !!costs && !covens && s.league !== 'Covens' && names(scarabCosts) === names(setup.scarabs);
+  let complete = (covens ? covens.threads !== null : !!costs && s.league !== 'Covens')
+    && names(scarabCosts) === names(setup.scarabs);
   const preservation = scarabCosts.some(
     (i) => i.name.toLowerCase() === 'horned scarab of preservation',
   );
@@ -183,26 +188,59 @@ export function historicalCostRows(
   if (covens?.ember && run) {
     const ember = quoteInChaos(covens.ember.price_each, run.economics.divine_price_chaos);
     if (ember !== null) rows.push({ name: covensItemName(covens.ember.id), value: ember });
+    else complete = false;
   }
-  // Thread quotes are gross. The wire does not record the applied Atlas saving.
-  const includesThreads = covens?.threads?.some(slot => !slot.paused && slot.paid > 0);
   const remainder = allIn - rows.reduce((sum, r) => sum + r.value, 0);
   // Conflicting or impossible prices must not manufacture a negative map cost.
   if (!Number.isFinite(remainder) || remainder < -0.01)
     return listedCostRows(s);
+  const baseLabel = complete ? 'Base map + rolling costs' : 'Other costs · not itemized';
+  const paidSlots = covens?.threads?.filter(slot => !slot.paused && slot.paid > 0);
+  if (!paidSlots?.length || !run) return [{ name: baseLabel, value: Math.max(0, remainder) }, ...rows];
+
+  // Use only this run's prices and versioned Atlas setup to cost paid slots.
+  let gross = 0;
+  for (const slot of paidSlots) {
+    const price = quoteInChaos(slot.price_each, run.economics.divine_price_chaos);
+    if (price === null) return [{ name: baseLabel, value: null }, { name: 'Threads', value: null }, ...rows];
+    gross += slot.paid * price;
+  }
+  const saving = s.league === 'Covens' && (!covens?.atlas || covens.atlas.version === '3.30.0-atlas')
+    ? savedThreadSaving(setup.atlas?.url) : null;
+  const threadCost = gross * (1 - (saving ?? 0));
+  if (threadCost > remainder + 0.01) return [{ name: baseLabel, value: null }, { name: 'Threads', value: null }, ...rows];
+  const estimated = saving === null && gross > 0;
+  // A share-time tree review can differ from the sync used to book the run.
+  // If even the undiscounted quote fits, the total alone cannot prove which
+  // Thread amount was booked. The saved-tree calculation itself is known.
+  const uncertainRemainder = !!saving && gross > 0 && gross <= remainder + 0.01;
   return [
-    {
-      name: complete
-        ? 'Base map + rolling costs'
-        : includesThreads ? 'Threads and other unitemized costs' : 'Other costs · not itemized',
-      value: Math.max(0, remainder),
-    },
+    { name: baseLabel, value: Math.max(0, remainder - threadCost), estimated: estimated || uncertainRemainder },
+    { name: 'Threads', value: threadCost, estimated },
     ...rows,
   ];
 }
 export function mapRequirementTiles(
-  observed: StrategyDetail['observed'],
+  observed: StrategyDetail['observed'], league?: string | null, runs?: EvidencePage['runs'] | null,
 ): Array<[string, number]> {
+  if (league === 'Covens') {
+    const tiles: Array<[string, number]> = [];
+    const add = (name: string, key: MapMetric, published?: number | null) => {
+      const measured = runs && pooledMapMetric(runs, key);
+      // Historical senders supplied only the published average for these fields.
+      if (published !== undefined && !runs?.some(run => run.covens?.map_stats)) {
+        if (published != null && (key !== 'currency' || published > 0)) tiles.push([name, published]);
+      } else if (measured) tiles.push([name, measured.mean]);
+    };
+    add('Atlas Drops', 'atlas_drops');
+    add('Rarity', 'rarity', observed.rarity_average);
+    add('Pack size', 'pack', observed.pack_size_average);
+    add('Currency', 'currency', observed.currency_average);
+    add('More Maps', 'more_maps');
+    add('More Threads', 'more_threads');
+    add('Divination cards', 'div_cards');
+    return tiles;
+  }
   const entries: Array<[string, number | null | undefined]> = [
     ['Quantity', observed.quantity_average],
     ['Rarity', observed.rarity_average],

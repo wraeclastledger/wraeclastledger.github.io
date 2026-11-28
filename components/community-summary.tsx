@@ -4,10 +4,11 @@ import {
   loadCommunitySummary,
   type CommunitySummary as Summary,
 } from '../lib/community-summary';
-import { money, number, signedClass } from '../lib/model';
+import { CURRENT_LEAGUE, money, number, signedClass } from '../lib/model';
 import { House } from 'lucide-react';
 import { SemanticIcon } from './semantic-icon';
-export function CommunitySummary({ league }: { league: string }) {
+export function CommunitySummary() {
+  const [league, setLeague] = useState(CURRENT_LEAGUE);
   const [state, setState] = useState<{
     league: string;
     data: Summary | null;
@@ -78,6 +79,10 @@ export function CommunitySummary({ league }: { league: string }) {
       </div>
       <div className="community-wealth">
         <span>Generational wealth</span>
+        <fieldset className="wealth-period" aria-label="Generational wealth period">
+          <button type="button" aria-pressed={league === CURRENT_LEAGUE} onClick={() => setLeague(CURRENT_LEAGUE)}>{CURRENT_LEAGUE}</button>
+          <button type="button" aria-pressed={league === ''} onClick={() => setLeague('')}>All time</button>
+        </fieldset>
         {d ? (
           <>
             <strong className={signedClass(d.net)}>{money(d.net, 'd')}</strong>

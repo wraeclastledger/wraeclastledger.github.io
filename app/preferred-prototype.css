@@ -1525,6 +1525,11 @@
   gap: 8px;
 }
 
+#wl-pages-review .covens-run-evidence .item-name {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 #wl-pages-review .setup-line {
   display: flex;
   align-items: center;

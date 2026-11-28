@@ -60,7 +60,7 @@ describe('published historical setup display', () => {
     expect(rows[2].value).toBe(9);
     expect(rows[3].value).toBe(4);
     expect(rows[4].value).toBeCloseTo(33 / 40);
-    expect(rows.reduce((sum, r) => sum + r.value, 0)).toBeCloseTo(
+    expect(rows.reduce((sum, r) => sum + r.value!, 0)).toBeCloseTo(
       s.economics.all_in_cost_per_map_chaos!,
     );
   });

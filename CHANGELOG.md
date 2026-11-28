@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Map setup and run evidence display Thread unit prices with the same precision, including prices below one chaos.
+
+- Map setup and expanded run evidence show each Thread and Allflame Ember with its item artwork. Expanded run rows show the item, quantity and price on one line, including recorded Delirium Orbs.
+
+- Covens evidence lists Delirium Orbs by quantity and total cost and hides the encounter heading when no encounters were confirmed. The cost breakdown lists Threads separately from base map and rolling costs and applies Subtle Manipulations from a readable 3.30 Atlas link.
+
+- Generational wealth can show the current league or all time independently of the strategy filters. Covens evidence groups confirmed encounters and labels Delirium Orb spending. Atlas Drops and More Threads appear in Map averages.
+
+- Strategy links can open a specific frozen snapshot and copy its recorded setup.
+
+- Map averages show the total map count once in the heading. Covens tiles include measured Atlas Drops and map-weighted averages. Run evidence shows paired Delirium levels and rewards when recorded. Thread slots show the unit price, and the loot breakdown centers the Thread icon.
+
 - Celestial Presence and Runic Distortion choices now appear by name in Covens evidence and carry through copied setup codes.
 
 - Strategy links and setup codes preserve Ledger Atlas choices. The import panel identifies setups that require the newer desktop reader.

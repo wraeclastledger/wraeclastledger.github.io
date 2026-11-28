@@ -1,7 +1,7 @@
 import { DEFAULT_QUERY, SORTS, defaultOrder, type Query } from './model';
 export type Route =
   | { view: 'list' | 'community' | 'directory'; query: Query; pages: number }
-  | { view: 'detail'; id: string }
+  | { view: 'detail'; id: string; snapshot?: string }
   | { view: 'about' }
   | { view: 'privacy' }
   | { view: 'missing' };
@@ -17,8 +17,10 @@ export function parseRoute(hash: string): Route {
   if (url.origin !== 'https://local.invalid') return { view: 'missing' };
   if (url.pathname.startsWith('/strategy/')) {
     const id = url.pathname.slice(10);
+    const snapshot = url.searchParams.get('snapshot');
+    if (snapshot !== null && !UUID.test(snapshot)) return { view: 'missing' };
     return UUID.test(id)
-      ? { view: 'detail', id: id.toLowerCase() }
+      ? { view: 'detail', id: id.toLowerCase(), ...(snapshot && { snapshot: snapshot.toLowerCase() }) }
       : { view: 'missing' };
   }
   if (url.pathname === '/about' || url.pathname === '/privacy')
@@ -79,7 +81,7 @@ export function queryParams(query: Query): URLSearchParams {
   return p;
 }
 export function routeUrl(route: Route): string {
-  if (route.view === 'detail') return '#/strategy/' + route.id;
+  if (route.view === 'detail') return '#/strategy/' + route.id + (route.snapshot ? '?snapshot=' + route.snapshot : '');
   if (route.view === 'about' || route.view === 'privacy')
     return '#/' + route.view;
   if (route.view === 'missing') return '#/unavailable';

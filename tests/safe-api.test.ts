@@ -11,6 +11,7 @@ import { PublicApi, validateResponse } from '../lib/api';
 import { DEFAULT_QUERY, type EvidencePage } from '../lib/model';
 import { BrowserController } from '../lib/browser-controller';
 import { setupEvidence } from '../lib/setup-evidence';
+import { parseRoute, routeUrl } from '../lib/routes';
 import { decodeStrategySetupCode, encodeStrategySetupCode } from '../lib/vendor/strategy-setup';
 import { assertBuildEnvironment } from '../scripts/build-policy.mjs';
 const signal = () => new AbortController().signal;
@@ -116,6 +117,9 @@ describe('shared safe website reader', () => {
     } finally { controller.dispose(); }
   });
   it('keeps catalogue and frozen reads in their explicit namespace', async () => {
+    const route = { view: 'detail', snapshot: fixture.snapshot, id: fixture.frozen.id } as const;
+    expect(parseRoute(routeUrl(route))).toEqual(route);
+    expect(parseRoute('#/strategy/' + route.id + '?snapshot=invalid')).toEqual({ view: 'missing' });
     const fetcher = vi.fn().mockResolvedValueOnce(response({ schema_version: 2, snapshots: [] }))
       .mockResolvedValueOnce(response(fixture.frozen));
     const api = new PublicApi('/web/v2', fetcher, 15000, false, true);
@@ -152,6 +156,10 @@ describe('shared safe website reader', () => {
       threads: [], atlas: null, ember: null, orbs: [], delirium: null, encounters: null };
     const enriched = (covens: unknown) => ({ ...original, runs: [{ ...run, covens }] });
     expect(safeEvidence(enriched(fields), d).runs[0]).toHaveProperty('covens', fields);
+    const paired = { ...fields, delirium: { resolution: 'exact', levels: [[80, 2]], rewards: [['armour', 2]], pairs: [[80, 'armour', 2]] },
+      map_stats: { rarity: { sum: 64, count: 2 }, pack: null, currency: null, more_maps: null, div_cards: null }, completion_objectives: 100 };
+    expect(safeEvidence(enriched(paired), d).runs[0].covens).toEqual(paired);
+    expect(() => safeEvidence(enriched({ ...paired, delirium: { ...paired.delirium, pairs: [[80, 'armour', 3]] } }), d)).toThrow();
     expect(() => safeEvidence(enriched({ ...fields, internal_note: 'synthetic' }), d)).toThrow();
   });
   it.each([

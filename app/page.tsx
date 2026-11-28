@@ -811,10 +811,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
             </div>
 
             {listRoute.view === 'community' && !communityReview && (
-              <CommunitySummary
-                key={listRoute.query.league}
-                league={listRoute.query.league}
-              />
+              <CommunitySummary />
             )}
             {communityReview && listRoute.view === 'community' && listRoute.query.community_id && <CommunityOverview
               api={api} id={listRoute.query.community_id} league={listRoute.query.league}
