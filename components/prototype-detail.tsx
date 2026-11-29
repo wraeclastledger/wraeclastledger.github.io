@@ -93,7 +93,6 @@ export default function PrototypeDetail({
   const price = recordedDivinePrice(s, evidence);
   const costs = displayedCosts(s, evidence);
   const costRows = historicalCostRows(s, evidence);
-  const reconstructed = costRows.some(row => row.estimated);
   const covens = matchingSingleRun(s, evidence)?.covens;
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
@@ -302,8 +301,8 @@ export default function PrototypeDetail({
             {costRows.length ? (
               costRows.map((row) => (
                 <div className="wl-setup-line" key={row.name}>
-                  <span>{row.name}{row.coveredMaps !== undefined && ` · ${row.coveredMaps} covered maps`}</span>
-                  <strong>{row.estimated && '≈'}{row.value === null ? 'Unknown' : costPerMap(row.value)}</strong>
+                  <span>{row.name}</span>
+                  <strong title={row.estimated ? 'Reconstructed from recorded run prices' : undefined}>{row.estimated && '≈'}{costPerMap(row.value)}</strong>
                 </div>
               ))
             ) : (
@@ -316,14 +315,7 @@ export default function PrototypeDetail({
               <span>All-in</span>
               <strong>{costPerMap(e.all_in_cost_per_map_chaos)}</strong>
             </div>
-            {s.league === 'Covens' && costRows.some(row => row.coveredMaps !== undefined || row.value === null) && (
-              <p className="footnote">All-in includes every map. Rows with missing costs can add up to a different amount.</p>
-            )}
-            <p className="footnote">
-              {s.league === 'Covens'
-                ? reconstructed ? '≈ includes costs reconstructed from recorded run prices.' : ''
-                : 'Historical prices. Base map and rolling costs remain combined.'}
-            </p>
+            {s.league !== 'Covens' && <p className="footnote">Historical prices. Base map and rolling costs remain combined.</p>}
           </div>
           <div className="wl-setup-pane">
             <span className="wl-field-label">Map averages{s.coverage.map_count != null &&

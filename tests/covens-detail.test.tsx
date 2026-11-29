@@ -227,7 +227,7 @@ it('omits the one-run setup disclosure and Atlas choice list', () => {
   expect(text).not.toContain('Outside Entities');
   expect(text).not.toContain('Bestiary Thread');
 });
-it('pools each cost over its own contributing maps, preserving saved zeroes', () => {
+it('shows a pooled cost only when every run contributes, preserving saved zeroes', () => {
   const { s, e, r } = single();
   const saved: EvidencePage['runs'][number] = { ...r, ordinal: 2, observed: { ...r.observed, map_count: 2 },
     cost_split: { map_and_rolling_chaos: 8, threads_after_savings_chaos: 0 } };
@@ -241,17 +241,17 @@ it('pools each cost over its own contributing maps, preserving saved zeroes', ()
   ]);
   r.economics.total_invest_chaos = null;
   expect(historicalCostRows(s,e)).toEqual([
-    { name: 'Base map + rolling costs', value: 4, coveredMaps: 2 },
+    { name: 'Base map + rolling costs', value: null },
     { name: 'Threads', value: 7.5, estimated: true },
     { name: 'Allflame Ember of Flesh', value: 4 },
   ]);
   r.covens = null;
-  expect(historicalCostRows(s,e)[1]).toEqual({ name: 'Threads', value: 0, coveredMaps: 2 });
+  expect(historicalCostRows(s,e)[1]).toEqual({ name: 'Threads', value: null });
   delete saved.cost_split;
   saved.covens = null;
   expect(historicalCostRows(s,e).map(row => row.value)).toEqual([null, null]);
 });
-it('weights Ember quotes by maps and excludes an unpriced Ember from coverage', () => {
+it('weights Ember quotes by maps and shows a dash when a run has no quote', () => {
   const { s, e, r, covens } = single();
   const other = structuredClone(r);
   other.ordinal = 2;
@@ -262,11 +262,9 @@ it('weights Ember quotes by maps and excludes an unpriced Ember from coverage', 
   s.coverage.map_count = 8;
   const emberRow = () => historicalCostRows(s, e).at(-1);
   const view = () => rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />);
-  const note = 'All-in includes every map. Rows with missing costs can add up to a different amount.';
   expect(emberRow()).toEqual({ name: 'Allflame Ember of Flesh', value: 5 });
-  expect(view()).not.toContain(note);
   covens.ember!.price_each = null;
-  expect(emberRow()).toEqual({ name: 'Allflame Ember of Flesh', value: 8, coveredMaps: 2 });
-  expect(view()).toContain('Allflame Ember of Flesh · 2 covered maps8c');
-  expect(view()).toContain(note);
+  expect(emberRow()).toEqual({ name: 'Allflame Ember of Flesh', value: null });
+  expect(view()).toContain('Allflame Ember of Flesh—');
+  expect(view()).not.toContain('covered maps');
 });

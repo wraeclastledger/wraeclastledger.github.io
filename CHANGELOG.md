@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Covens cost breakdowns use saved run totals when available and mark reconstructed averages with ≈. Single-run strategies show their setup once. Multi-run strategies show Covens evidence in each contributed run.
-- The Covens cost breakdown includes Ember and chisel costs across contributed runs. Its rows and All-in show up to two decimal places per map.
+- Covens costs include Ember and chisel costs across contributed runs. A dash marks a cost that is missing from any run. Hover over an approximate value to see how it was obtained.
 
 - Map setup and run evidence display Thread unit prices with the same precision, including prices below one chaos.
 

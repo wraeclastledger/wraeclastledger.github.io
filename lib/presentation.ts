@@ -126,10 +126,10 @@ export function displayedDelirium(
     : null;
 }
 
-type CostRow = { name: string; value: number | null; estimated?: boolean; coveredMaps?: number };
+type CostRow = { name: string; value: number | null; estimated?: boolean };
 
 function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[] {
-  const base = { sum: 0, maps: 0, reconstructed: false };
+  const base = { sum: 0, maps: 0, runs: 0, reconstructed: false };
   const threads = { ...base };
   const chisels = { ...base, names: new Set<string>() };
   const embers = { ...base, names: new Set<string>() };
@@ -137,6 +137,7 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     if (total === null || !Number.isFinite(total) || total < 0) return;
     bucket.sum += total;
     bucket.maps += maps;
+    bucket.runs++;
     bucket.reconstructed ||= reconstructed;
   }
   for (const run of runs) {
@@ -184,9 +185,11 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     if (ember !== null) include(embers, ember * maps, maps, false);
   }
   function row(name: string, bucket: typeof base): CostRow {
-    return { name, value: bucket.maps ? bucket.sum / bucket.maps : null,
-      ...(bucket.reconstructed ? { estimated: true } : {}),
-      ...(bucket.maps && bucket.maps < (strategy.coverage.map_count ?? 0) ? { coveredMaps: bucket.maps } : {}) };
+    if (!bucket.maps || bucket.runs !== runs.length ||
+        (strategy.coverage.map_count !== null && bucket.maps !== strategy.coverage.map_count)) {
+      return { name, value: null };
+    }
+    return { name, value: bucket.sum / bucket.maps, ...(bucket.reconstructed ? { estimated: true } : {}) };
   }
   const rows = [row('Base map + rolling costs', base), row('Threads', threads)];
   for (const [category, bucket] of [['Chisels', chisels], ['Allflame Embers', embers]] as const) {
