@@ -155,6 +155,12 @@ describe('shared safe website reader', () => {
     const fields = { version: 1, atlas_drops: { sum: 0, count: 1 }, more_threads: null,
       threads: [], atlas: null, ember: null, orbs: [], delirium: null, encounters: null };
     const enriched = (covens: unknown) => ({ ...original, runs: [{ ...run, covens }] });
+    const splitPage = (cost_split: unknown) => ({ ...original, runs: [{ ...run, covens: fields, cost_split }] });
+    const zero = { map_and_rolling_chaos: 0, threads_after_savings_chaos: 0 };
+    expect(safeEvidence(splitPage(zero), enrichedDetail).runs[0].cost_split).toEqual(zero);
+    for (const invalid of [null, {}, { ...zero, extra: 1 }, { ...zero, map_and_rolling_chaos: -1 },
+      { ...zero, threads_after_savings_chaos: Infinity }, { ...zero, map_and_rolling_chaos: 1e10 }])
+      expect(() => safeEvidence(splitPage(invalid), enrichedDetail)).toThrow();
     expect(safeEvidence(enriched(fields), d).runs[0]).toHaveProperty('covens', fields);
     const paired = { ...fields, delirium: { resolution: 'exact', levels: [[80, 2]], rewards: [['armour', 2]], pairs: [[80, 'armour', 2]] },
       map_stats: { rarity: { sum: 64, count: 2 }, pack: null, currency: null, more_maps: null, div_cards: null }, completion_objectives: 100 };

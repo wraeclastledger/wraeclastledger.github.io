@@ -83,6 +83,8 @@ export default function PrototypeDetail({
   const e = s.economics,
     o = s.observed,
     a = setup.atlas;
+  const costPerMap = (value: number | null) =>
+    s.league === 'Covens' && value !== null ? `${number(value, 2)}c` : money(value);
   const totalReturn =
     e.historical_net_divines != null && e.historical_invest_divines != null
       ? e.historical_net_divines + e.historical_invest_divines
@@ -91,7 +93,7 @@ export default function PrototypeDetail({
   const price = recordedDivinePrice(s, evidence);
   const costs = displayedCosts(s, evidence);
   const costRows = historicalCostRows(s, evidence);
-  const threadCost = costRows.find(row => row.name === 'Threads');
+  const reconstructed = costRows.some(row => row.estimated);
   const covens = matchingSingleRun(s, evidence)?.covens;
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
@@ -220,7 +222,7 @@ export default function PrototypeDetail({
           value={money(e.net_per_map_divines, 'd')}
           sign={e.net_per_map_divines}
         />
-        <Metric title="Cost / map" value={money(e.all_in_cost_per_map_chaos)} />
+        <Metric title="Cost / map" value={costPerMap(e.all_in_cost_per_map_chaos)} />
       </div>
       <Section title="Loot breakdown" meta={price != null ? `Authored Divine price: ${number(price)}c` : 'Authored historical values'}>
         <LootEvidence
@@ -300,8 +302,8 @@ export default function PrototypeDetail({
             {costRows.length ? (
               costRows.map((row) => (
                 <div className="wl-setup-line" key={row.name}>
-                  <span>{row.name}</span>
-                  <strong>{row.estimated && '≈'}{row.value === null ? 'Unknown' : money(row.value)}</strong>
+                  <span>{row.name}{row.coveredMaps !== undefined && ` · ${row.coveredMaps} covered maps`}</span>
+                  <strong>{row.estimated && '≈'}{row.value === null ? 'Unknown' : costPerMap(row.value)}</strong>
                 </div>
               ))
             ) : (
@@ -312,14 +314,15 @@ export default function PrototypeDetail({
             )}
             <div className="wl-setup-line">
               <span>All-in</span>
-              <strong>{money(e.all_in_cost_per_map_chaos)}</strong>
+              <strong>{costPerMap(e.all_in_cost_per_map_chaos)}</strong>
             </div>
+            {s.league === 'Covens' && costRows.some(row => row.coveredMaps !== undefined || row.value === null) && (
+              <p className="footnote">All-in includes every map. Rows with missing costs can add up to a different amount.</p>
+            )}
             <p className="footnote">
-              {threadCost?.estimated ? 'Estimates use paid Thread prices before Atlas savings. All-in is the recorded cost.'
-                : threadCost?.value === null ? 'The recorded costs do not give an exact Thread split.'
-                : threadCost && costRows[0].estimated ? 'Threads use the saved Atlas discount. The share does not record whether that discount was applied to the original investment.'
-                : threadCost ? 'Threads use the recorded slot prices. The remaining cost is calculated from the recorded all-in total.'
-                : s.league === 'Covens' ? 'Historical prices. The all-in cost includes paid Threads after any Atlas savings.' : 'Historical prices. Base map and rolling costs remain combined.'}
+              {s.league === 'Covens'
+                ? reconstructed ? '≈ includes costs reconstructed from recorded run prices.' : ''
+                : 'Historical prices. Base map and rolling costs remain combined.'}
             </p>
           </div>
           <div className="wl-setup-pane">

@@ -73,7 +73,7 @@ import { DisclosureContext } from '../lib/disclosures';
 import { MechanicFilter } from '../components/mechanic-filter';
 
 import { Tags, RunEvidence } from '../components/strategy-detail';
-import { CovensEvidence } from '../components/covens-evidence';
+import { CovensEvidence, CovensRunSetup } from '../components/covens-evidence';
 
 const initialRoute: Route = {
   view: 'list',
@@ -1295,7 +1295,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                   copyBusy={copyBusy}
                 />
 
-                {state.evidence && <CovensEvidence evidence={state.evidence} />}
+                {state.detail.league === 'Covens' && state.detail.coverage.run_count === 1 && state.evidence && <CovensEvidence runs={state.evidence.runs} />}
                 {state.evidenceError && (
                   <ErrorNotice error={state.evidenceError} retry={reload} />
                 )}
@@ -1313,7 +1313,12 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                       <output>Loading contributed evidence…</output>
                     )}
                     {state.evidence?.runs.map((run) => (
-                      <RunEvidence key={run.ordinal} run={run} />
+                      <RunEvidence key={run.ordinal} run={run}>
+                        {state.detail!.league === 'Covens' && run.covens && <>
+                          <CovensRunSetup covens={run.covens} />
+                          <CovensEvidence runs={[run]} />
+                        </>}
+                      </RunEvidence>
                     ))}
                     {state.evidence && !state.evidence.runs.length && (
                       <p className="muted">

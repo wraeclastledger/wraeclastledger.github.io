@@ -570,7 +570,7 @@ export function LootEvidence({
   );
 }
 
-export function RunEvidence({ run }: { run: EvidenceRun }) {
+export function RunEvidence({ run, children }: { run: EvidenceRun; children?: React.ReactNode }) {
   const e = run.economics;
 
   const [expanded, setExpanded] = useDisclosure(`run-${run.ordinal}`);
@@ -621,6 +621,7 @@ export function RunEvidence({ run }: { run: EvidenceRun }) {
             <h3>Contributed setup</h3>
 
             <SetupItems setup={run.setup} />
+            {children}
 
             <p className="footnote">
               Game data {number(run.setup.game_data.revision, 0)} ·{' '}
@@ -631,6 +632,10 @@ export function RunEvidence({ run }: { run: EvidenceRun }) {
           <section className="section">
             <h3>Authored prices</h3>
 
+            {run.cost_split && <div>
+              <p>Base map + rolling costs · {money(run.cost_split.map_and_rolling_chaos)} this run</p>
+              <p>Threads · {money(run.cost_split.threads_after_savings_chaos)} this run</p>
+            </div>}
             {run.cost_breakdown ? (
               <>
                 {run.cost_breakdown.chisel && (
@@ -667,7 +672,7 @@ export function RunEvidence({ run }: { run: EvidenceRun }) {
                   </p>
                 )}
               </>
-            ) : (
+            ) : !run.cost_split && (
               <p className="muted">
                 Exact component prices were not recorded. They cannot be
                 reconstructed from the total.

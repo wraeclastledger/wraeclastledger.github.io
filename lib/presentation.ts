@@ -1,4 +1,4 @@
-import type { EvidencePage, StrategyDetail } from './model';
+import type { EvidencePage, EvidenceRun, StrategyDetail } from './model';
 import { setupItemName } from './artwork';
 import { covensItemName } from './covens-labels';
 import { pooledMapMetric, type MapMetric } from './covens-summary';
@@ -126,21 +126,88 @@ export function displayedDelirium(
     : null;
 }
 
-// Itemize only the matching single historical run. No current prices and no
-// attribution of one run's setup prices to a differently priced pool.
-type CostRow = { name: string; value: number | null; estimated?: boolean };
+type CostRow = { name: string; value: number | null; estimated?: boolean; coveredMaps?: number };
+
+function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[] {
+  const base = { sum: 0, maps: 0, reconstructed: false };
+  const threads = { ...base };
+  const chisels = { ...base, names: new Set<string>() };
+  const embers = { ...base, names: new Set<string>() };
+  function include(bucket: typeof base, total: number | null, maps: number, reconstructed: boolean) {
+    if (total === null || !Number.isFinite(total) || total < 0) return;
+    bucket.sum += total;
+    bucket.maps += maps;
+    bucket.reconstructed ||= reconstructed;
+  }
+  for (const run of runs) {
+    const maps = run.observed.map_count;
+    const covens = run.covens;
+    if (!maps || !covens) continue;
+    const rate = run.economics.divine_price_chaos;
+    const investment = run.economics.total_invest_chaos;
+    const split = run.cost_split;
+    const ember = covens.ember ? quoteInChaos(covens.ember.price_each, rate) : 0;
+    const chiselName = setupItemName('chisel', run.setup.chisel);
+    const costs = run.cost_breakdown ?? run.display_cost_breakdown;
+    let chisel = chiselName ? costs?.chisel?.price_each_chaos ?? null : 0;
+    if (split) {
+      include(base, split.map_and_rolling_chaos, maps, false);
+      include(threads, split.threads_after_savings_chaos, maps, false);
+      // Split maps book half the chisel quote. Use the booked remainder for that row.
+      if (chiselName && investment !== null && ember !== null && !run.setup.scarabs.length) {
+        const remaining = investment - split.map_and_rolling_chaos - split.threads_after_savings_chaos - ember * maps;
+        chisel = remaining < -0.05 ? null : Math.max(0, remaining) / maps;
+      }
+    } else {
+      let gross: number | null = covens.threads ? 0 : null;
+      for (const slot of covens.threads ?? []) {
+        if (slot.paused || !slot.paid) continue;
+        const price = quoteInChaos(slot.price_each, rate);
+        if (price === null) { gross = null; break; }
+        if (gross !== null) gross += slot.paid * price;
+      }
+      const atlas = run.setup.atlas?.url ?? (runs.length === 1 ? strategy.setup.atlas?.url : null);
+      const saving = !covens.atlas || covens.atlas.version === '3.30.0-atlas' ? savedThreadSaving(atlas) : null;
+      const paid = gross === null ? null : gross * (1 - (saving ?? 0)) * maps;
+      const remainder = investment !== null && chisel !== null && (run.setup.chisel !== null || costs !== null)
+        && ember !== null && !run.setup.scarabs.length
+        ? investment - (chisel + ember) * maps : null;
+      if (paid !== null && (investment === null || paid <= investment + 0.05) && (remainder === null || paid <= remainder + 0.05)) {
+        include(threads, paid, maps, true);
+        if (remainder !== null) include(base, Math.max(0, remainder - paid), maps, true);
+      }
+    }
+    if (chiselName) chisels.names.add(chiselName);
+    if (covens.ember) embers.names.add(covensItemName(covens.ember.id));
+    if (chisel !== null && (run.setup.chisel !== null || costs != null))
+      include(chisels, chisel * maps, maps, false);
+    if (ember !== null) include(embers, ember * maps, maps, false);
+  }
+  function row(name: string, bucket: typeof base): CostRow {
+    return { name, value: bucket.maps ? bucket.sum / bucket.maps : null,
+      ...(bucket.reconstructed ? { estimated: true } : {}),
+      ...(bucket.maps && bucket.maps < (strategy.coverage.map_count ?? 0) ? { coveredMaps: bucket.maps } : {}) };
+  }
+  const rows = [row('Base map + rolling costs', base), row('Threads', threads)];
+  for (const [category, bucket] of [['Chisels', chisels], ['Allflame Embers', embers]] as const) {
+    if (bucket.names.size) rows.push(row(bucket.names.size === 1 ? [...bucket.names][0] : category, bucket));
+  }
+  return rows;
+}
 
 export function historicalCostRows(
   s: StrategyDetail,
   e: EvidencePage | null | undefined,
 ): CostRow[] {
+  if (s.league === 'Covens') {
+    const runs = matchingRuns(s, e);
+    return runs?.length ? covensCostRows(s, runs) : [];
+  }
   const costs = displayedCosts(s, e),
     setup = displayedSetup(s, e);
   const maps = s.coverage.map_count,
     allIn = s.economics.all_in_cost_per_map_chaos;
-  const run = matchingSingleRun(s, e);
-  const covens = run?.covens;
-  if ((!costs && !covens) || !maps || allIn == null) return listedCostRows(s);
+  if (!costs || !maps || allIn == null) return listedCostRows(s);
   const rows: Array<{ name: string; value: number }> = [];
   const names = (items: Array<string | { name: string }>) =>
     items
@@ -148,8 +215,7 @@ export function historicalCostRows(
       .sort()
       .join('|');
   const scarabCosts = costs?.scarabs ?? [];
-  let complete = (covens ? covens.threads !== null : !!costs && s.league !== 'Covens')
-    && names(scarabCosts) === names(setup.scarabs);
+  let complete = names(scarabCosts) === names(setup.scarabs);
   const preservation = scarabCosts.some(
     (i) => i.name.toLowerCase() === 'horned scarab of preservation',
   );
@@ -185,40 +251,12 @@ export function historicalCostRows(
       value: (costs.astrolabe.count * costs.astrolabe.price_each_chaos) / maps,
     });
   else if (setup.astrolabe) complete = false;
-  if (covens?.ember && run) {
-    const ember = quoteInChaos(covens.ember.price_each, run.economics.divine_price_chaos);
-    if (ember !== null) rows.push({ name: covensItemName(covens.ember.id), value: ember });
-    else complete = false;
-  }
   const remainder = allIn - rows.reduce((sum, r) => sum + r.value, 0);
   // Conflicting or impossible prices must not manufacture a negative map cost.
   if (!Number.isFinite(remainder) || remainder < -0.01)
     return listedCostRows(s);
   const baseLabel = complete ? 'Base map + rolling costs' : 'Other costs · not itemized';
-  const paidSlots = covens?.threads?.filter(slot => !slot.paused && slot.paid > 0);
-  if (!paidSlots?.length || !run) return [{ name: baseLabel, value: Math.max(0, remainder) }, ...rows];
-
-  // Use only this run's prices and versioned Atlas setup to cost paid slots.
-  let gross = 0;
-  for (const slot of paidSlots) {
-    const price = quoteInChaos(slot.price_each, run.economics.divine_price_chaos);
-    if (price === null) return [{ name: baseLabel, value: null }, { name: 'Threads', value: null }, ...rows];
-    gross += slot.paid * price;
-  }
-  const saving = s.league === 'Covens' && (!covens?.atlas || covens.atlas.version === '3.30.0-atlas')
-    ? savedThreadSaving(setup.atlas?.url) : null;
-  const threadCost = gross * (1 - (saving ?? 0));
-  if (threadCost > remainder + 0.01) return [{ name: baseLabel, value: null }, { name: 'Threads', value: null }, ...rows];
-  const estimated = saving === null && gross > 0;
-  // A share-time tree review can differ from the sync used to book the run.
-  // If even the undiscounted quote fits, the total alone cannot prove which
-  // Thread amount was booked. The saved-tree calculation itself is known.
-  const uncertainRemainder = !!saving && gross > 0 && gross <= remainder + 0.01;
-  return [
-    { name: baseLabel, value: Math.max(0, remainder - threadCost), estimated: estimated || uncertainRemainder },
-    { name: 'Threads', value: threadCost, estimated },
-    ...rows,
-  ];
+  return [{ name: baseLabel, value: Math.max(0, remainder) }, ...rows];
 }
 export function mapRequirementTiles(
   observed: StrategyDetail['observed'], league?: string | null, runs?: EvidencePage['runs'] | null,

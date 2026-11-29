@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Covens cost breakdowns use saved run totals when available and mark reconstructed averages with ≈. Single-run strategies show their setup once. Multi-run strategies show Covens evidence in each contributed run.
+- The Covens cost breakdown includes Ember and chisel costs across contributed runs. Its rows and All-in show up to two decimal places per map.
+
 - Map setup and run evidence display Thread unit prices with the same precision, including prices below one chaos.
 
 - Map setup and expanded run evidence show each Thread and Allflame Ember with its item artwork. Expanded run rows show the item, quantity and price on one line, including recorded Delirium Orbs.

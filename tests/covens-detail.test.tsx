@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CovensEvidence } from '../components/covens-evidence';
+import { CovensEvidence, CovensRunSetup } from '../components/covens-evidence';
 import PrototypeDetail from '../components/prototype-detail';
 import catalogue from '../lib/vendor/covens-catalogue.json';
 import { atlasChoiceLabel, covensItemName } from '../lib/covens-labels';
@@ -21,6 +21,7 @@ function single() {
   s.coverage.run_count = 1;
   s.coverage.map_count = r.observed.map_count = 6;
   s.economics.all_in_cost_per_map_chaos = 14;
+  r.economics.total_invest_chaos = 84;
   s.setup = { ...s.setup, chisel: null, scarabs: [], astrolabe: null, delirium: null };
   r.setup = { ...r.setup, chisel: null, scarabs: [], astrolabe: null, delirium: null };
   r.cost_breakdown = { scarabs: [], chisel: null, delirium: null, astrolabe: null };
@@ -39,9 +40,9 @@ const rendered = (view: React.ReactNode) => {
 };
 it('renders paired observations or their separate legacy totals, preserving bands and missing evidence', () => {
   const { covens, e } = single();
-  const text = () => rendered(<CovensEvidence evidence={e} />);
+  const text = () => rendered(<CovensEvidence runs={e.runs} />);
   expect(text()).not.toContain('Reward tracks');
-  expect(renderToStaticMarkup(<CovensEvidence evidence={e} />)).not.toContain('<h3>Delirium</h3>');
+  expect(renderToStaticMarkup(<CovensEvidence runs={e.runs} />)).not.toContain('<h3>Delirium</h3>');
   covens.delirium = { resolution: 'exact', levels: [[80, 3]], rewards: [['armour', 2]], pairs: [[80, 'armour', 2]] };
   expect(text()).toContain('80% · Armour · 2 maps');
   expect(text()).toContain('80% · 1 map');
@@ -75,7 +76,7 @@ it('shows the same fractional Thread unit price in setup and run evidence', () =
   covens.threads![0].price_each = { amount: 0.35, unit: 'chaos' };
   expect(rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />))
     .toContain('Bestiary Thread ×1 · 2 granted0.35c each');
-  expect(rendered(<CovensEvidence evidence={e} />)).toContain('Bestiary Thread ×1 · 2 granted · 0.35c each');
+  expect(rendered(<CovensRunSetup covens={covens} />)).toContain('Bestiary Thread ×1 · 2 granted · 0.35c each');
 });
 it('uses exact artwork for all supported Covens setup items', () => {
   for (const id of [...catalogue.threads, ...catalogue.embers, ...catalogue.orbs]) {
@@ -96,8 +97,8 @@ it('shows matching Thread and Ember images in setup and expanded run evidence, w
   expect(icons.every(img => img.getAttribute('alt') === '')).toBe(true);
   expect(breakdown.querySelector('img')).toBeNull();
   const evidenceHost = document.createElement('div');
-  evidenceHost.innerHTML = renderToStaticMarkup(<CovensEvidence evidence={e} />);
-  expect([...evidenceHost.querySelectorAll('details img')].map(img => img.getAttribute('src')))
+  evidenceHost.innerHTML = renderToStaticMarkup(<CovensRunSetup covens={covens} />);
+  expect([...evidenceHost.querySelectorAll('img')].map(img => img.getAttribute('src')))
     .toEqual(icons.map(img => img.getAttribute('src')));
 });
 it.each([
@@ -118,7 +119,7 @@ it('distinguishes partial, missing and zero spend, using each run’s Divine rat
   const { e, r, covens } = single();
   covens.orbs = [{ id: 'deli-threaded', used: 5, price_each: { unit: 'chaos', amount: 2 } },
     { id: 'deli-fine', used: 1, price_each: null }];
-  const text = () => rendered(<CovensEvidence evidence={e} />);
+  const text = () => rendered(<CovensEvidence runs={e.runs} />);
   expect(text()).toContain('Total · at least 10c');
   expect(text()).toContain('Threaded Delirium Orb ×5 · 10c');
   expect(text()).toContain('Fine Delirium Orb ×1 · cost unknown');
@@ -140,19 +141,20 @@ it('groups confirmed map modifiers with their denominator and discloses unreadab
   covens.atlas_drops = { sum: 300, count: 5 };
   covens.encounters = { readable: 5, unknown: 1, confirmed: { mirage: 0, beyond: 0, sentinel: 0, wildwood: 0, delirium: 2 } };
   const host = document.createElement('div');
-  host.innerHTML = renderToStaticMarkup(<CovensEvidence evidence={e} />);
+  host.innerHTML = renderToStaticMarkup(<CovensEvidence runs={e.runs} />);
   const group = host.querySelector('section[aria-label="Confirmed encounters"]');
   expect(group?.querySelector('li')?.textContent).toBe('Delirium · 2/5 maps');
   expect(host.textContent).toContain('Encounter data unavailable for 1 map.');
   expect(host.textContent).not.toContain('Atlas Drops');
   covens.encounters.confirmed.delirium = 0;
-  host.innerHTML = renderToStaticMarkup(<CovensEvidence evidence={e} />);
+  host.innerHTML = renderToStaticMarkup(<CovensEvidence runs={e.runs} />);
   expect(host.textContent).not.toContain('Confirmed encounters');
   expect(host.textContent).toContain('Encounter data unavailable for 1 map.');
 });
 it('keeps the quoted Thread amount separate when the recorded all-in reflects savings', () => {
   const { s, e, covens } = single();
   s.economics.all_in_cost_per_map_chaos = 11;
+  e.runs[0].economics.total_invest_chaos = 66;
   const rows = historicalCostRows(s, e);
   expect(rows).toEqual([
     { name: 'Base map + rolling costs', value: null },
@@ -164,7 +166,11 @@ it('keeps the quoted Thread amount separate when the recorded all-in reflects sa
   covens.threads![0].paid = 0;
   covens.threads![0].price_each = null;
   covens.ember!.price_each = null;
-  expect(historicalCostRows(s, e)).toEqual([{ name: 'Other costs · not itemized', value: 11 }]);
+  expect(historicalCostRows(s, e)).toEqual([
+    { name: 'Base map + rolling costs', value: null },
+    { name: 'Threads', value: 0, estimated: true },
+    { name: 'Allflame Ember of Flesh', value: null },
+  ]);
   expect(rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />)).toContain('0c/map');
 });
 const planner = 'https://atlas.wraeclastledger.com/?v=3.30.0-atlas#';
@@ -186,19 +192,20 @@ it('uses the saved tree to budget paid Threads and distinguishes an ambiguous hi
   const rows = (fragment: string, allIn: number) => {
     s.setup.atlas = { url: planner + fragment, points: null, points_max: 150 };
     s.economics.all_in_cost_per_map_chaos = allIn;
+    e.runs[0].economics.total_invest_chaos = allIn * 6;
     return historicalCostRows(s, e).slice(0, 2);
   };
   expect(rows(withoutSaving, 15)).toEqual([
-    { name: 'Base map + rolling costs', value: 1, estimated: false },
-    { name: 'Threads', value: 10, estimated: false },
+    { name: 'Base map + rolling costs', value: 1, estimated: true },
+    { name: 'Threads', value: 10, estimated: true },
   ]);
   expect(rows(withSaving, 13)).toEqual([
-    { name: 'Base map + rolling costs', value: 1, estimated: false },
-    { name: 'Threads', value: 8, estimated: false },
+    { name: 'Base map + rolling costs', value: 1, estimated: true },
+    { name: 'Threads', value: 8, estimated: true },
   ]);
   expect(rows(withSaving, 15)).toEqual([
     { name: 'Base map + rolling costs', value: 3, estimated: true },
-    { name: 'Threads', value: 8, estimated: false },
+    { name: 'Threads', value: 8, estimated: true },
   ]);
 });
 it('covers the complete versioned catalogue and does not reuse labels from a different tree', () => {
@@ -212,14 +219,54 @@ it('covers the complete versioned catalogue and does not reuse labels from a dif
   }
   expect(atlasChoiceLabel('other-tree', 712, 50999)).toContain('Unknown Atlas node');
 });
-it('labels the Atlas node and its option, including missing and unfamiliar selections', () => {
+it('omits the one-run setup disclosure and Atlas choice list', () => {
   const { e, covens } = single();
-  covens.atlas = { version: '3.30.0-atlas', choices: [
-    { node: 712, option: 50999 }, { node: 12887, option: null }, { node: 9876, option: 54321 },
-  ] };
-  const text = rendered(<CovensEvidence evidence={e} />);
-  expect(text).toContain('Outside Entities');
-  expect(text).toContain('Buried Sentinel');
-  expect(text).toContain('Blended Realities → Selection unknown');
-  expect(text).toContain('Unknown Atlas node (9876) → Unknown option (54321)');
+  covens.atlas = { version: '3.30.0-atlas', choices: [{ node: 712, option: 50999 }] };
+  const text = rendered(<CovensEvidence runs={e.runs} />);
+  expect(text).not.toContain('Run 1 evidence');
+  expect(text).not.toContain('Outside Entities');
+  expect(text).not.toContain('Bestiary Thread');
+});
+it('pools each cost over its own contributing maps, preserving saved zeroes', () => {
+  const { s, e, r } = single();
+  const saved: EvidencePage['runs'][number] = { ...r, ordinal: 2, observed: { ...r.observed, map_count: 2 },
+    cost_split: { map_and_rolling_chaos: 8, threads_after_savings_chaos: 0 } };
+  e.runs.push(saved);
+  s.coverage.run_count = 2;
+  s.coverage.map_count = 8;
+  expect(historicalCostRows(s,e)).toEqual([
+    { name: 'Base map + rolling costs', value: 1, estimated: true },
+    { name: 'Threads', value: 7.5, estimated: true },
+    { name: 'Allflame Ember of Flesh', value: 4 },
+  ]);
+  r.economics.total_invest_chaos = null;
+  expect(historicalCostRows(s,e)).toEqual([
+    { name: 'Base map + rolling costs', value: 4, coveredMaps: 2 },
+    { name: 'Threads', value: 7.5, estimated: true },
+    { name: 'Allflame Ember of Flesh', value: 4 },
+  ]);
+  r.covens = null;
+  expect(historicalCostRows(s,e)[1]).toEqual({ name: 'Threads', value: 0, coveredMaps: 2 });
+  delete saved.cost_split;
+  saved.covens = null;
+  expect(historicalCostRows(s,e).map(row => row.value)).toEqual([null, null]);
+});
+it('weights Ember quotes by maps and excludes an unpriced Ember from coverage', () => {
+  const { s, e, r, covens } = single();
+  const other = structuredClone(r);
+  other.ordinal = 2;
+  other.observed.map_count = 2;
+  other.covens!.ember!.price_each = { amount: 8, unit: 'chaos' };
+  e.runs.push(other);
+  s.coverage.run_count = 2;
+  s.coverage.map_count = 8;
+  const emberRow = () => historicalCostRows(s, e).at(-1);
+  const view = () => rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />);
+  const note = 'All-in includes every map. Rows with missing costs can add up to a different amount.';
+  expect(emberRow()).toEqual({ name: 'Allflame Ember of Flesh', value: 5 });
+  expect(view()).not.toContain(note);
+  covens.ember!.price_each = null;
+  expect(emberRow()).toEqual({ name: 'Allflame Ember of Flesh', value: 8, coveredMaps: 2 });
+  expect(view()).toContain('Allflame Ember of Flesh · 2 covered maps8c');
+  expect(view()).toContain(note);
 });

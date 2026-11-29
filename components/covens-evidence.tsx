@@ -1,6 +1,6 @@
-import type { EvidencePage } from '../lib/model';
+import type { EvidenceRun } from '../lib/model';
 import { summarizeCovens } from '../lib/covens-summary';
-import { atlasChoiceLabel, covensItemName, covensPriceLabel } from '../lib/covens-labels';
+import { covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ItemName } from './strategy-detail';
 import type { CovensFields } from '../lib/vendor/covens-reader.mjs';
 
@@ -22,14 +22,13 @@ function spendLabel(spend: number, incomplete: boolean) {
   if (incomplete && spend === 0) return 'cost unknown';
   return `${incomplete ? 'at least ' : ''}${number.format(spend)}c`;
 }
-export function CovensEvidence({ evidence }: { evidence: EvidencePage }) {
-  const summary = summarizeCovens(evidence.runs);
+export function CovensEvidence({ runs }: { runs: EvidenceRun[] }) {
+  const summary = summarizeCovens(runs);
   if (!summary) return null;
   const counts = Object.entries(summary.confirmed).filter(([,count]) => count > 0);
   const maps = (n: number) => `${number.format(n)} ${n === 1 ? 'map' : 'maps'}`;
   return <section className="section">
     <h2>Covens map evidence</h2>
-    {evidence.next_cursor && <p>Showing {evidence.runs.length} loaded runs.</p>}
     {counts.length > 0 && <section aria-label="Confirmed encounters">
       <h3>Confirmed encounters</h3>
       <ul>{counts.map(([id,count]) => <li key={id}>{id[0].toUpperCase() + id.slice(1)} · {count}/{maps(summary.readable)}</li>)}</ul>
@@ -44,17 +43,13 @@ export function CovensEvidence({ evidence }: { evidence: EvidencePage }) {
       {(summary.orbRows.length !== 1 || summary.unknownOrbRuns > 0) && <p>Total · {spendLabel(summary.knownOrbSpend, summary.unknownOrbRuns > 0)}</p>}
       {summary.unknownOrbRuns > 0 && <p>Incomplete price or spend data for {summary.unknownOrbRuns} {summary.unknownOrbRuns === 1 ? 'run' : 'runs'}.</p>}
     </section>
-    {evidence.runs.map(({ ordinal, covens }) => covens && <details key={ordinal} className="covens-run-evidence">
-      <summary>Run {ordinal} evidence, setup and spend</summary>
-      {covens.delirium && <Delirium data={covens.delirium} />}
+    {runs.length === 1 && runs[0].covens?.delirium && <Delirium data={runs[0].covens.delirium} />}
+  </section>;
+}
+export function CovensRunSetup({ covens }: { covens: CovensFields }) {
+  return <>
       {covens.threads?.map(t => <p key={t.slot}>Slot {t.slot} · <ItemName name={covensItemName(t.id)} threadFallback /> ×{t.paid}
         {t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</p>)}
       {covens.ember && <p>Ember · <ItemName name={covensItemName(covens.ember.id)} /> · {covensPriceLabel(covens.ember.price_each)}</p>}
-      {covens.atlas && <div>Atlas {covens.atlas.version}
-        <ul>{covens.atlas.choices.map(c => <li key={c.node}>{atlasChoiceLabel(covens.atlas!.version, c.node, c.option)}</li>)}</ul>
-      </div>}
-      {covens.orbs?.filter(o => o.used > 0 && (evidence.runs.length > 1 || o.price_each?.unit === 'divine')).map(o =>
-        <p key={o.id}><ItemName name={covensItemName(o.id)} /> ×{o.used} · {covensPriceLabel(o.price_each)}{o.price_each && ' each'}</p>)}
-    </details>)}
-  </section>;
+  </>;
 }

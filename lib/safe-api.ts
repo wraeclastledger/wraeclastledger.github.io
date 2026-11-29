@@ -1,6 +1,6 @@
 import { parseSafeDetail, parseSafeEvidence, parseSafeList, parseSafeCatalogue } from './vendor/safe-reader';
 import { validCovens, type CovensFields } from './vendor/covens-reader.mjs';
-import type { EvidencePage, ListPage, StrategyDetail, StrategyRow } from './model';
+import type { EvidencePage, EvidenceRun, ListPage, StrategyDetail, StrategyRow } from './model';
 import { isStrategySetupCode, publicStrategySetup, type StrategySetupCode } from './vendor/strategy-setup';
 
 export function safeList(value: unknown, snapshot: string | null = null): ListPage {
@@ -35,19 +35,29 @@ export function safeDetail(value: unknown, id: string, snapshot: string | null =
   return { ...detail, safe: detail } as StrategyDetail;
 }
 export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePage {
-  const extensions: (CovensFields | null | undefined)[] = [];
+  const extensions: Pick<EvidenceRun, 'covens' | 'cost_split'>[] = [];
   if (value && typeof value === 'object' && 'runs' in value && Array.isArray(value.runs)) {
     if (value.runs.length > 100) throw Error('Invalid evidence page size');
     value = { ...value, runs: value.runs.map((entry: unknown) => {
       if (!entry || typeof entry !== 'object' || !('covens' in entry)) {
-        extensions.push(undefined);
+        extensions.push({});
         return entry;
       }
-      const { covens, ...run } = entry;
+      const { covens, cost_split, ...run } = entry as { covens: unknown; cost_split?: unknown };
       const observed = 'observed' in run ? run.observed : null;
       const maps = observed && typeof observed === 'object' && 'map_count' in observed ? observed.map_count : null;
       if (covens !== null && !validCovens(covens, maps)) throw Error('Invalid Covens observations');
-      extensions.push(covens);
+      const extension: Pick<EvidenceRun, 'covens' | 'cost_split'> = { covens: covens as CovensFields | null };
+      if (Object.hasOwn(entry, 'cost_split')) {
+        if (detail.league !== 'Covens' || !covens || !cost_split || typeof cost_split !== 'object' ||
+            Object.keys(cost_split).length !== 2 || !('map_and_rolling_chaos' in cost_split) ||
+            !('threads_after_savings_chaos' in cost_split)) throw Error('Invalid saved cost breakdown');
+        const { map_and_rolling_chaos: base, threads_after_savings_chaos: threads } = cost_split;
+        if (typeof base !== 'number' || typeof threads !== 'number' || base < 0 || threads < 0 ||
+            !Number.isFinite(base + threads)) throw Error('Invalid saved cost amounts');
+        extension.cost_split = { map_and_rolling_chaos: base, threads_after_savings_chaos: threads };
+      }
+      extensions.push(extension);
       return run;
     }) };
   }
@@ -56,8 +66,14 @@ export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePa
     || page.revision !== detail.revision || page.read_version !== detail.read_version
     || page.runs.some((r, i) => i > 0 && r.ordinal <= page.runs[i - 1].ordinal))
     throw Error('Invalid evidence identity');
-  return { ...page, runs: page.runs.map((run,i) => extensions[i] === undefined
-    ? run : { ...run, covens: extensions[i] }) } as EvidencePage;
+  return { ...page, runs: page.runs.map((run,i) => {
+    const split = extensions[i]?.cost_split;
+    const total = run.economics.total_invest_chaos;
+    // Older public investment totals can be rounded to one decimal.
+    if (split && (total === null || split.map_and_rolling_chaos + split.threads_after_savings_chaos > total + 0.05 + Number.EPSILON * total))
+      throw Error('Saved costs exceed run investment');
+    return { ...run, ...extensions[i] };
+  }) } as EvidencePage;
 }
 export function safeCatalogue(value: unknown) {
   const catalogue = parseSafeCatalogue(value);

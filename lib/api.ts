@@ -18,6 +18,7 @@ export class ApiError extends Error {
       | 'invalid'
       | 'server',
     public retryAfter = 0,
+    public status?: number,
   ) {
     super(kind);
   }
@@ -377,6 +378,7 @@ export class PublicApi {
                 ? 'changed'
                 : 'server',
           Math.min(3600, Math.max(0, seconds || 0)),
+          response.status,
         );
       }
       if (
@@ -485,14 +487,19 @@ export class PublicApi {
         prefix = '/retrospectives/' + detail.snapshot_key;
       }
       p.set('revision', String(detail.revision)); p.set('read_version', detail.read_version);
-      p.set('format', 'covens-v1');
+      p.set('format', detail.league === 'Covens' ? 'covens-costs-v1' : 'covens-v1');
     }
     if (cursor) p.set('cursor', cursor);
-    return this.read<EvidencePage>(
+    const readPage = () => this.read<EvidencePage>(
       prefix + '/strategies/' + id + '/evidence?' + p,
       this.v2 ? v => { safeEvidence(v, detail!); } : 'evidence',
       signal,
     );
+    return readPage().catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400 || p.get('format') !== 'covens-costs-v1') throw error;
+      p.set('format', 'covens-v1');
+      return readPage();
+    });
   }
   catalogue(signal: AbortSignal) {
     if (!this.v2) throw new ApiError('unavailable');
