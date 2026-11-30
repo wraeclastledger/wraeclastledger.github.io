@@ -143,6 +143,9 @@ it.each([
   { atlas: { version: '3.30.0-atlas', choices: [{ node: 27261, option: 15113 }, { node: 53484, option: 33191 }] },
     url: 'https://atlas.wraeclastledger.com/?v=3.30.0-atlas&choices=27261-15113.53484-33191#AAAABgAABAMAan1xddDscXUAAA==',
     notice: 'Requires a desktop release with Ledger Atlas support.' },
+  { mixed: true, atlas: null, url: null, notice: 'Requires WraeclastLedger 1.0.107 or later.' },
+  { mixed: true, primary_enchant: 'divine-vessel', atlas: null, url: null, notice: 'Requires WraeclastLedger 1.0.107 or later.' },
+  { primary_enchant: 'none', atlas: null, url: null, notice: 'Requires WraeclastLedger 1.0.107 or later.' },
   ...['divine-vessel', 'royal-visage'].map(primary_enchant => ({
     primary_enchant, atlas: { version: '3.30.0-atlas', choices: [{ node: 53484, option: 39546 }] },
     url: 'https://pathofpathing.com/?v=3.30.0-atlas#AAAABgAAAwIAcXXQ7HF1AAA=',
@@ -151,13 +154,22 @@ it.each([
 ])('identifies desktop compatibility and copies the Covens setup for $url', async (example) => {
   const { atlas, url, notice } = example;
   const base = detail();
-  const covens = { version: 1, threads: [], ember: null, atlas,
+  const first = 'allflame-ember-of-resplendence';
+  const second = 'allflame-ember-of-the-wildwood';
+  const mixed = 'mixed' in example;
+  const ember = mixed && !('primary_enchant' in example) ? first : null;
+  const covens = { version: 1, threads: [], ember, atlas,
     ...('primary_enchant' in example ? { primary_enchant: example.primary_enchant } : {}) };
   const enriched = { ...base, league: 'Covens', setup: { ...base.setup, scarabs: [], delirium: null },
     reusable_setup: { status: 'available', value: {
     ...base.reusable_setup.value, league: 'Covens', scarabs: [], delirium: null, covens, atlasTreeUrl: url,
   } } };
-  vi.mocked(fetch).mockImplementation(async url => respond(requestUrl(url).pathname.endsWith('/evidence') ? evidence() : enriched));
+  const records = evidence();
+  const usage = { ...covens, atlas_drops: null, more_threads: null, orbs: null, delirium: null, encounters: null,
+    ember: ember && { id: ember, price_each: null },
+    enchants: [first, second].map(id => ({ id, used: 1, price_each: null })) };
+  const runs = records.runs.map((run, index) => mixed && index === 1 ? { ...run, covens: usage } : run);
+  vi.mocked(fetch).mockImplementation(async url => respond(requestUrl(url).pathname.endsWith('/evidence') ? { ...records, runs } : enriched));
   history.replaceState(null, '', '#/strategy/' + id(1));
   await mount();
   expect(host.querySelector('#setup-code-version')?.textContent).toContain(notice);

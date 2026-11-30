@@ -8,7 +8,7 @@ export interface CovensImport {
         paused: boolean;
     }[] | null;
     ember: string | null;
-    primary_enchant?: 'divine-vessel' | 'royal-visage';
+    primary_enchant?: 'divine-vessel' | 'royal-visage' | 'none';
     atlas: {
         version: string;
         choices: {

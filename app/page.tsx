@@ -40,6 +40,7 @@ import {
   type Query,
   type SortKey,
   type StrategyDetail,
+  type EvidencePage,
 } from '../lib/model';
 
 import { parseRoute, routeUrl, routeLabel, type Route } from '../lib/routes';
@@ -49,6 +50,7 @@ import { authorLabel, websiteSetup } from '../lib/safe-api';
 import { PublicAuthor } from '../components/public-author';
 
 import { writeClipboard } from '../lib/copy';
+import { hasItemizedEmbers } from '../lib/covens-labels';
 import { setupEvidence } from '../lib/setup-evidence';
 
 import { Table } from '../components/ui/table';
@@ -123,9 +125,13 @@ function ErrorNotice({ error, retry }: { error: ApiError; retry: () => void }) {
   );
 }
 
-function setupVersionNote(detail: StrategyDetail): string {
+function setupVersionNote(detail: StrategyDetail, evidence: EvidencePage | null): string {
   const reusable = detail.safe?.reusable_setup;
   const setup = reusable?.status === 'available' ? reusable.value : undefined;
+  if (setup?.covens?.primary_enchant === 'none' || evidence?.runs.some(run => run.covens && hasItemizedEmbers(run.covens)))
+    return 'Requires WraeclastLedger 1.0.107 or later.';
+  // A later evidence page can still contain a mixed-Ember run.
+  if (setup?.covens && (!evidence || evidence.next_cursor)) return '';
   if (setup?.covens?.primary_enchant) return 'Requires WraeclastLedger 1.0.106 or later.';
   const atlasUrl = setup ? setup.atlasTreeUrl : detail.setup.atlas?.url;
   const atlas = setup?.covens?.atlas;
@@ -1356,7 +1362,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                       maps, costs and returns. Enter your own current prices.
                     </p>
                     <p id="setup-code-version" className="footnote">
-                      {setupVersionNote(state.detail)}{' '}
+                      {setupVersionNote(state.detail, state.evidence)}{' '}
                       Inspect available historical results; loading applies only setup and leaves new-run prices empty.
                     </p>
                   </div>

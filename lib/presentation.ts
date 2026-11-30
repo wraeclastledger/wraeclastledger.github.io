@@ -1,6 +1,6 @@
 import type { EvidencePage, EvidenceRun, StrategyDetail } from './model';
 import { setupItemName } from './artwork';
-import { covensItemName } from './covens-labels';
+import { hasItemizedEmbers, covensItemName } from './covens-labels';
 import { pooledMapMetric, type MapMetric } from './covens-summary';
 import { savedThreadSaving } from './atlas-thread-savings';
 import type { CovensFields } from './vendor/covens-reader.mjs';
@@ -149,7 +149,7 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     const rate = run.economics.divine_price_chaos;
     const investment = run.economics.total_invest_chaos;
     const split = run.cost_split;
-    const emberQuote = covens.ember ? quoteInChaos(covens.ember.price_each, rate) : 0;
+    const emberQuote = covens.ember && !hasItemizedEmbers(covens) ? quoteInChaos(covens.ember.price_each, rate) : 0;
     const ember = emberQuote === null ? null : emberQuote * (covens.ember_used ?? maps) / maps;
     let enchantSpend: number | null = 0;
     for (const [id, bucket] of enchants) {
@@ -190,7 +190,7 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
       }
     }
     if (chiselName) chisels.names.add(chiselName);
-    if (covens.ember) embers.names.add(covensItemName(covens.ember.id));
+    if (covens.ember && !hasItemizedEmbers(covens)) embers.names.add(covensItemName(covens.ember.id));
     if (chisel !== null && (run.setup.chisel !== null || costs != null))
       include(chisels, chisel * maps, maps, false);
     if (ember !== null) include(embers, ember * maps, maps, false);

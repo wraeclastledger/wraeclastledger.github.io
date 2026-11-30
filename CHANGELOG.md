@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Setup codes preserve an explicit None enchant selection for WraeclastLedger 1.0.107 and later.
+- Strategy pages show each Allflame Ember used in a mixed run, its cost per map, and the 1.0.107 desktop requirement.
+
 - Covens cost breakdowns omit the zero-cost Threads row when no Threads were used.
 
 - Map averages omit zero and missing reward bonuses.

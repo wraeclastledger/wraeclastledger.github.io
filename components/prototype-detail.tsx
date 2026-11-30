@@ -26,7 +26,7 @@ import {
 } from '../lib/model';
 import { setupItemName } from '../lib/artwork';
 import { CovensEnchantRows } from './covens-evidence';
-import { covensItemName, covensPriceLabel } from '../lib/covens-labels';
+import { hasItemizedEmbers, covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ObservedDelirium } from './observed-delirium';
 import { SemanticIcon } from './semantic-icon';
 
@@ -239,7 +239,7 @@ export default function PrototypeDetail({
               </div>;
             })}
             {covens && <CovensEnchantRows covens={covens} maps={s.coverage.map_count} />}
-            {covens?.ember && (
+            {covens?.ember && !hasItemizedEmbers(covens) && (
               <div className="wl-setup-line">
                 <ItemName name={covensItemName(covens.ember.id)} />
                 <strong>{covens.ember.price_each

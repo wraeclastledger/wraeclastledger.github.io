@@ -1,6 +1,6 @@
 import type { EvidenceRun } from '../lib/model';
 import { summarizeCovens } from '../lib/covens-summary';
-import { covensItemName, covensPriceLabel } from '../lib/covens-labels';
+import { hasItemizedEmbers, covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ItemName } from './strategy-detail';
 import type { CovensFields } from '../lib/vendor/covens-reader.mjs';
 
@@ -57,6 +57,6 @@ export function CovensRunSetup({ covens, maps }: { covens: CovensFields; maps: n
       {covens.threads?.map(t => <p key={t.slot}>Slot {t.slot} · <ItemName name={covensItemName(t.id)} threadFallback /> ×{t.paid}
         {t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</p>)}
       <CovensEnchantRows covens={covens} maps={maps} />
-      {covens.ember && <p>Ember · <ItemName name={covensItemName(covens.ember.id)} /> · {covensPriceLabel(covens.ember.price_each)}</p>}
+      {covens.ember && !hasItemizedEmbers(covens) && <p>Ember · <ItemName name={covensItemName(covens.ember.id)} /> · {covensPriceLabel(covens.ember.price_each)}</p>}
   </>;
 }

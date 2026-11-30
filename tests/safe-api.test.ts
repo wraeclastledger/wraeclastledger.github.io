@@ -131,7 +131,7 @@ describe('shared safe website reader', () => {
     expect(fetcher.mock.calls[2][0]).toContain(`/retrospectives/${fixture.snapshot}/strategies/${d.id}/evidence?`);
     fetcher.mockResolvedValueOnce(response({ ...page, read_version: fixture.snapshot }));
     await expect(api.evidence(d.id, null, signal(), d)).rejects.toMatchObject({ kind: 'invalid' });
-    expect(fetcher.mock.calls[1][0]).toBe(`/web/v2/retrospectives/${fixture.snapshot}/strategies/${d.id}?format=covens-enchants-v1`);
+    expect(fetcher.mock.calls[1][0]).toBe(`/web/v2/retrospectives/${fixture.snapshot}/strategies/${d.id}?format=covens-enchants-v2`);
   });
   it('retains only recorded frozen totals and never assigns one quote to a pool', () => {
     const raw = structuredClone(fixture.frozen);

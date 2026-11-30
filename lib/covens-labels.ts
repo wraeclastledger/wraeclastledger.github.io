@@ -6,6 +6,10 @@ import { number } from './model';
 const items: Record<string, string> = labels.items;
 const nodes: Record<string, { name: string; options: { id: string; text: string }[] }> = labels.choices;
 
+export function hasItemizedEmbers(fields: CovensFields) {
+  return fields.enchants?.some(row => catalogue.embers.includes(row.id)) === true;
+}
+
 export function covensItemName(id: string) {
   if (id === 'divine-vessel') return 'Divine Vessel';
   if (id === 'royal-visage') return 'Royal Visage';
