@@ -20,12 +20,12 @@ import { isSafeStrategyAtlasUrl } from '../lib/vendor/setup-code.js';
 import {
   money,
   number,
-  label,
   signedClass,
   type StrategyDetail,
   type EvidencePage,
 } from '../lib/model';
 import { setupItemName } from '../lib/artwork';
+import { CovensEnchantRows } from './covens-evidence';
 import { covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ObservedDelirium } from './observed-delirium';
 import { SemanticIcon } from './semantic-icon';
@@ -125,13 +125,7 @@ export default function PrototypeDetail({
           <p className="wl-byline">
             {authorLabel(s) && <><PublicAuthor row={s} /> ·{' '}</>}
             {number(s.coverage.run_count, 0)} contributed{' '}
-            {s.coverage.run_count === 1 ? 'run' : 'runs'} ·{' '}
-            {label(setup.map_type)} ·{' '}
-            {setup.group_play === false
-              ? 'Solo'
-              : setup.group_play === true
-                ? setup.party_size === null ? 'Group' : `Group (${number(setup.party_size, 0)} players)`
-                : 'Party not recorded'}
+            {s.coverage.run_count === 1 ? 'run' : 'runs'}
           </p>
           <p className="wl-expiryline">
             <History size={16} aria-hidden="true" />
@@ -244,6 +238,7 @@ export default function PrototypeDetail({
                   ? `${covensPriceLabel(slot.price_each)} each` : 'Price unknown'}</strong>
               </div>;
             })}
+            {covens && <CovensEnchantRows covens={covens} maps={s.coverage.map_count} />}
             {covens?.ember && (
               <div className="wl-setup-line">
                 <ItemName name={covensItemName(covens.ember.id)} />
@@ -289,8 +284,8 @@ export default function PrototypeDetail({
               </div>
             )}
             </div>}
-            {!setup.scarabs.length && !chisel && !astro && !deli && !covens?.threads?.length && !covens?.ember && (
-              <p className="wl-note">{s.league === 'Covens' ? 'See the available item setup for each run below.' : 'No item setup recorded.'}</p>
+            {!setup.scarabs.length && !chisel && !astro && !deli && !covens?.threads?.length && !covens?.ember && !covens?.enchants?.length && !covens?.deified_maps && (
+              <p className="wl-note">{s.league === 'Covens' && (s.coverage.run_count ?? 0) > 1 ? 'See the available item setup for each run below.' : 'No item setup recorded.'}</p>
             )}
             {setup.chisel?.toLowerCase() === 'none' && (
               <p className="wl-item-metadata">No chisel</p>
@@ -318,8 +313,13 @@ export default function PrototypeDetail({
             {s.league !== 'Covens' && <p className="footnote">Historical prices. Base map and rolling costs remain combined.</p>}
           </div>
           <div className="wl-setup-pane">
-            <span className="wl-field-label">Map averages{s.coverage.map_count != null &&
-              ` · ${number(s.coverage.map_count, 0)} ${s.coverage.map_count === 1 ? 'map' : 'maps'}`}</span>
+            <div className="wl-averages-heading">
+              <span className="wl-field-label">Map averages{s.coverage.map_count != null &&
+                ` · ${number(s.coverage.map_count, 0)} ${s.coverage.map_count === 1 ? 'map' : 'maps'}`}</span>
+              <span className="wl-field-label">{setup.map_type ?? 'Map type not recorded'} ·{' '}
+                {setup.group_play === false ? 'Party 1' : setup.party_size != null ? `Party ${number(setup.party_size, 0)}`
+                  : setup.group_play ? 'Group' : 'Party not recorded'}</span>
+            </div>
             <ObservedDelirium strategy={s} evidence={evidence} />
             <div className="wl-requirements">
               {mapRequirementTiles(o, s.league, matchingRuns(s, evidence)).map(([title, value]) => (

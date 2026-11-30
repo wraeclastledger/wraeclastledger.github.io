@@ -143,9 +143,16 @@ it.each([
   { atlas: { version: '3.30.0-atlas', choices: [{ node: 27261, option: 15113 }, { node: 53484, option: 33191 }] },
     url: 'https://atlas.wraeclastledger.com/?v=3.30.0-atlas&choices=27261-15113.53484-33191#AAAABgAABAMAan1xddDscXUAAA==',
     notice: 'Requires a desktop release with Ledger Atlas support.' },
-])('identifies desktop compatibility and copies the Covens setup for $url', async ({ atlas, url, notice }) => {
+  ...['divine-vessel', 'royal-visage'].map(primary_enchant => ({
+    primary_enchant, atlas: { version: '3.30.0-atlas', choices: [{ node: 53484, option: 39546 }] },
+    url: 'https://pathofpathing.com/?v=3.30.0-atlas#AAAABgAAAwIAcXXQ7HF1AAA=',
+    notice: 'Requires WraeclastLedger 1.0.106 or later.',
+  })),
+])('identifies desktop compatibility and copies the Covens setup for $url', async (example) => {
+  const { atlas, url, notice } = example;
   const base = detail();
-  const covens = { version: 1, threads: [], ember: null, atlas };
+  const covens = { version: 1, threads: [], ember: null, atlas,
+    ...('primary_enchant' in example ? { primary_enchant: example.primary_enchant } : {}) };
   const enriched = { ...base, league: 'Covens', setup: { ...base.setup, scarabs: [], delirium: null },
     reusable_setup: { status: 'available', value: {
     ...base.reusable_setup.value, league: 'Covens', scarabs: [], delirium: null, covens, atlasTreeUrl: url,

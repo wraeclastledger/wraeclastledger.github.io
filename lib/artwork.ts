@@ -55,6 +55,19 @@ export function artwork(name: string): string | null {
   const key = name.trim().toLowerCase();
   const exact = exactArtwork(key);
   if (exact) return exact;
+  if (key === 'royal visage') return 'https://web.poecdn.com/image/Art/2DItems/Maps/UberVaalComplete.png';
+  if (key === 'the black barya')
+    return 'https://web.poecdn.com/image/Art/2DItems/Currency/Faridun/FaridunBossKey.png';
+  const wombgift = /^(.+ wombgift) \(\d+\)$/.exec(key);
+  if (wombgift && provenance.sources[wombgift[1] as keyof typeof provenance.sources]?.type === 'Wombgift')
+    return exactArtwork(wombgift[1]);
+  if (key.endsWith(' map')) {
+    for (const tier of [16, 15, 14]) {
+      const tiered = `${key} (tier ${tier})` as keyof typeof catalogue;
+      if (Object.hasOwn(catalogue, tiered) && provenance.sources[tiered]?.type === 'Map')
+        return catalogue[tiered];
+    }
+  }
   if (Object.hasOwn(reviewedAliases, key)) return exactArtwork(reviewedAliases[key]);
   // An explicitly named influence leaves the base artwork unchanged. Require
   // the whole remaining name to be an exact BaseType, never a unique or a

@@ -447,9 +447,18 @@ export class PublicApi {
   }
   async detail(id: string, signal: AbortSignal) {
     if (!UUID.test(id)) throw new ApiError('invalid');
-    const value = await this.read<StrategyDetail>((this.discovery ? '/discovery' : '') + '/strategies/' + id + (this.v2 ? '?format=covens-v1' : ''),
-      this.v2 ? v => { safeDetail(v, id); } : 'detail', signal);
-    return this.v2 ? safeDetail(value, id) : value;
+    const path = (this.discovery ? '/discovery' : '') + '/strategies/' + id;
+    if (this.v2) return this.readSafeDetail(path, id, signal);
+    return this.read<StrategyDetail>(path, 'detail', signal);
+  }
+  private async readSafeDetail(path: string, id: string, signal: AbortSignal, snapshot: string | null = null) {
+    const read = (format: string) => this.read<StrategyDetail>(path + '?format=' + format,
+      v => { safeDetail(v, id, snapshot); }, signal);
+    const value = await read('covens-enchants-v1').catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400) throw error;
+      return read('covens-v1');
+    });
+    return safeDetail(value, id, snapshot);
   }
   async summary(league: string, signal: AbortSignal): Promise<CommunitySummary> {
     if (this.discovery || this.v2) throw new ApiError('unavailable');
@@ -487,7 +496,7 @@ export class PublicApi {
         prefix = '/retrospectives/' + detail.snapshot_key;
       }
       p.set('revision', String(detail.revision)); p.set('read_version', detail.read_version);
-      p.set('format', detail.league === 'Covens' ? 'covens-costs-v1' : 'covens-v1');
+      p.set('format', detail.league === 'Covens' ? 'covens-enchants-v1' : 'covens-v1');
     }
     if (cursor) p.set('cursor', cursor);
     const readPage = () => this.read<EvidencePage>(
@@ -496,6 +505,10 @@ export class PublicApi {
       signal,
     );
     return readPage().catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400 || p.get('format') !== 'covens-enchants-v1') throw error;
+      p.set('format', 'covens-costs-v1');
+      return readPage();
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400 || p.get('format') !== 'covens-costs-v1') throw error;
       p.set('format', 'covens-v1');
       return readPage();
@@ -515,9 +528,7 @@ export class PublicApi {
   }
   async frozenDetail(snapshot: string, id: string, signal: AbortSignal) {
     if (!this.v2 || !UUID.test(snapshot) || !UUID.test(id)) throw new ApiError('invalid');
-    const value = await this.read<StrategyDetail>(`/retrospectives/${snapshot}/strategies/${id}?format=covens-v1`,
-      v => { safeDetail(v, id, snapshot); }, signal);
-    return safeDetail(value, id, snapshot);
+    return this.readSafeDetail(`/retrospectives/${snapshot}/strategies/${id}`, id, signal, snapshot);
   }
   communities(search: string, league: string, cursor: string | null, signal: AbortSignal) {
     if (!this.discovery) throw new ApiError('unavailable');

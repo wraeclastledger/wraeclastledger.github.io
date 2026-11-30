@@ -133,6 +133,8 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
   const threads = { ...base };
   const chisels = { ...base, names: new Set<string>() };
   const embers = { ...base, names: new Set<string>() };
+  const enchantIds = new Set(runs.flatMap(run => run.covens?.enchants?.map(row => row.id) ?? []));
+  const enchants = new Map([...enchantIds].map(id => [id, { ...base }]));
   function include(bucket: typeof base, total: number | null, maps: number, reconstructed: boolean) {
     if (total === null || !Number.isFinite(total) || total < 0) return;
     bucket.sum += total;
@@ -147,7 +149,16 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     const rate = run.economics.divine_price_chaos;
     const investment = run.economics.total_invest_chaos;
     const split = run.cost_split;
-    const ember = covens.ember ? quoteInChaos(covens.ember.price_each, rate) : 0;
+    const emberQuote = covens.ember ? quoteInChaos(covens.ember.price_each, rate) : 0;
+    const ember = emberQuote === null ? null : emberQuote * (covens.ember_used ?? maps) / maps;
+    let enchantSpend: number | null = 0;
+    for (const [id, bucket] of enchants) {
+      const item = covens.enchants?.find(entry => entry.id === id);
+      const quote = item ? quoteInChaos(item.price_each, rate) : 0;
+      const spend = quote === null ? null : quote * (item?.used ?? 0);
+      include(bucket, spend, maps, false);
+      enchantSpend = enchantSpend === null || spend === null ? null : enchantSpend + spend;
+    }
     const chiselName = setupItemName('chisel', run.setup.chisel);
     const costs = run.cost_breakdown ?? run.display_cost_breakdown;
     let chisel = chiselName ? costs?.chisel?.price_each_chaos ?? null : 0;
@@ -155,8 +166,8 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
       include(base, split.map_and_rolling_chaos, maps, false);
       include(threads, split.threads_after_savings_chaos, maps, false);
       // Split maps book half the chisel quote. Use the booked remainder for that row.
-      if (chiselName && investment !== null && ember !== null && !run.setup.scarabs.length) {
-        const remaining = investment - split.map_and_rolling_chaos - split.threads_after_savings_chaos - ember * maps;
+      if (chiselName && investment !== null && ember !== null && enchantSpend !== null && !run.setup.scarabs.length) {
+        const remaining = investment - split.map_and_rolling_chaos - split.threads_after_savings_chaos - ember * maps - enchantSpend;
         chisel = remaining < -0.05 ? null : Math.max(0, remaining) / maps;
       }
     } else {
@@ -171,8 +182,8 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
       const saving = !covens.atlas || covens.atlas.version === '3.30.0-atlas' ? savedThreadSaving(atlas) : null;
       const paid = gross === null ? null : gross * (1 - (saving ?? 0)) * maps;
       const remainder = investment !== null && chisel !== null && (run.setup.chisel !== null || costs !== null)
-        && ember !== null && !run.setup.scarabs.length
-        ? investment - (chisel + ember) * maps : null;
+        && ember !== null && enchantSpend !== null && !run.setup.scarabs.length
+        ? investment - (chisel + ember) * maps - enchantSpend : null;
       if (paid !== null && (investment === null || paid <= investment + 0.05) && (remainder === null || paid <= remainder + 0.05)) {
         include(threads, paid, maps, true);
         if (remainder !== null) include(base, Math.max(0, remainder - paid), maps, true);
@@ -192,8 +203,14 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     return { name, value: bucket.sum / bucket.maps, ...(bucket.reconstructed ? { estimated: true } : {}) };
   }
   const rows = [row('Base map + rolling costs', base), row('Threads', threads)];
+  for (const [id, bucket] of enchants) rows.push(row(covensItemName(id), bucket));
   for (const [category, bucket] of [['Chisels', chisels], ['Allflame Embers', embers]] as const) {
     if (bucket.names.size) rows.push(row(bucket.names.size === 1 ? [...bucket.names][0] : category, bucket));
+  }
+  const allIn = strategy.economics.all_in_cost_per_map_chaos;
+  if (allIn != null && rows.every(item => item.value !== null)) {
+    const remainder = allIn - rows.reduce((sum, item) => sum + (item.value ?? 0), 0);
+    if (remainder >= 0.005) rows.push({ name: 'Other costs · not itemized', value: remainder });
   }
   return rows;
 }
@@ -271,7 +288,7 @@ export function mapRequirementTiles(
       // Historical senders supplied only the published average for these fields.
       if (published !== undefined && !runs?.some(run => run.covens?.map_stats)) {
         if (published != null && (key !== 'currency' || published > 0)) tiles.push([name, published]);
-      } else if (measured) tiles.push([name, measured.mean]);
+      } else if (measured && (key !== 'div_cards' || measured.mean > 0)) tiles.push([name, measured.mean]);
     };
     add('Atlas Drops', 'atlas_drops');
     add('Rarity', 'rarity', observed.rarity_average);

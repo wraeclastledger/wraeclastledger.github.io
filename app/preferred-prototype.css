@@ -458,6 +458,17 @@
   border-radius: 6px;
   background: light-dark(#fafbfc, #191c20);
 }
+#wl-pages-review .wl-averages-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+#wl-pages-review .wl-averages-heading > :last-child {
+  margin-inline-start: auto;
+  text-align: right;
+}
 #wl-pages-review .wl-field-label {
   display: block;
   margin-bottom: 3px;

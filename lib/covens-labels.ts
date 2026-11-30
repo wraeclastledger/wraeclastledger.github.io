@@ -7,6 +7,8 @@ const items: Record<string, string> = labels.items;
 const nodes: Record<string, { name: string; options: { id: string; text: string }[] }> = labels.choices;
 
 export function covensItemName(id: string) {
+  if (id === 'divine-vessel') return 'Divine Vessel';
+  if (id === 'royal-visage') return 'Royal Visage';
   return items[id] ?? id.replaceAll('-', ' ');
 }
 

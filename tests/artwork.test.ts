@@ -11,6 +11,17 @@ import gemNames from '../lib/artwork-gem-names.json';
 import equipmentNames from '../lib/artwork-equipment-names.json';
 
 describe('verified public artwork', () => {
+  it('resolves tierless guardian maps, numbered Wombgifts and The Black Barya', () => {
+    for (const name of ['Baran Map', 'Drox Map', 'Veritania Map', 'The Enslaver Map', 'The Constrictor Map']) {
+      const tiered = artwork(name + ' (Tier 16)');
+      expect(tiered).toBeTruthy();
+      expect(lootArtwork(name)).toBe(tiered);
+    }
+    expect(lootArtwork('Ancient Wombgift (75)')).toBe(catalogue['ancient wombgift']);
+    expect(lootArtwork('The Black Barya')).toMatch(/FaridunBossKey\.png$/);
+    expect(lootArtwork('Divine Orb (75)')).toBeNull();
+    expect(lootArtwork('Unknown Map')).toBeNull();
+  });
   it('honors structured Syndicate and quality bases over the free-text label', () => {
     expect(lootArtwork('janus', { kind: 'syndicate-reward', base: 'Giantslayer Helmet' }))
       .toBe(artwork('Giantslayer Helmet'));

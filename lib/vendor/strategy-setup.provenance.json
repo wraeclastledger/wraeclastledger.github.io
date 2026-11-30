@@ -1,7 +1,7 @@
 {
   "source": "gund0lf/wraeclastledger_react",
   "minimumAppVersion": "1.0.97",
-  "bundleSha256": "38d2e8563f0792741dc264ff871c3e10938fa027c297a21dfdc361def0111dc1",
+  "bundleSha256": "db8169400ee5e2c2f5ad173eff8dfde47c836e6053e58d3bed8e0912132f7412",
   "sources": [
     {
       "path": "src/shared/atlasReaderSafety.ts",
@@ -9,7 +9,7 @@
     },
     {
       "path": "src/shared/covensImport.ts",
-      "sha256": "3805dc41bfc2c5b1076440bb5e6f400fa2c6d94a0a92f3de1354a0c898b27188"
+      "sha256": "889242d3ffc776c1690091a9cb08d501e97208820964c14b90233326bed61645"
     },
     {
       "path": "src/shared/deliriumOrbs.ts",

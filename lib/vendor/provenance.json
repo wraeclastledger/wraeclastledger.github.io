@@ -1,11 +1,11 @@
 {
-  "clientVersion": "1.0.100",
+  "clientVersion": "1.0.105",
   "source": "gund0lf/wraeclastledger_react; public setup adapter",
   "exports": [
     "generatePublicStrategySetupCode",
     "isSafeStrategyAtlasUrl"
   ],
-  "bundleSha256": "23e1f64fb78b6b2b7ea86ae3ba60760a4c11ae0dae487555077081759460a951",
+  "bundleSha256": "7064f79161ba23c8bca5f91cda3c5fc07c6026a28bcfc5ca643d680f1bfdec6d",
   "sources": [
     {
       "path": "website/node_modules/fflate/esm/browser.js",
@@ -97,11 +97,11 @@
     },
     {
       "path": "src/renderer/src/utils/atlasChoices.ts",
-      "sha256": "798ddfa65a13b2f19bbae9f8703bb24380e4810767608d36b603cc1372b449de"
+      "sha256": "6c7490f47af932f19995afe4e4190f21a440fa4c21d1c89aa50efd0a1615c315"
     },
     {
       "path": "src/renderer/src/utils/atlasStatsSync.ts",
-      "sha256": "dd775d364db4cdc78d1ed7ee3defe097795e81a0315e0ca26a608d1a539e9c45"
+      "sha256": "3260305bf38f53ab6538dade621cdf8f4a2fb4b6bd35ebb84137f1354ef0635e"
     },
     {
       "path": "src/renderer/src/utils/atlasTags.ts",
@@ -109,11 +109,15 @@
     },
     {
       "path": "src/renderer/src/utils/atlasUrl.ts",
-      "sha256": "9aa5d9112422962814a57a97c7747f0340d9eed094e32bb2edddae5fb2a48bdc"
+      "sha256": "7e8cf181ebce62beeec9bf22931e6c898dad98ba3b6bd1b551b8844298e5f850"
+    },
+    {
+      "path": "src/renderer/src/utils/covensObservations.ts",
+      "sha256": "ff98c7c3cd3185c67dd4d0721d09d809f6200a95b7aff2783b503ff3e348d1cf"
     },
     {
       "path": "src/renderer/src/utils/discordShareWire.ts",
-      "sha256": "946fc7d110df2436a6e32f8b0293af6211b0cae5743a7ace9b863ce73a241d80"
+      "sha256": "9243b86df175d76c209497a008f016978082b3285b2db0189f2383f9442ac2db"
     },
     {
       "path": "src/renderer/src/utils/gameData.ts",
@@ -133,15 +137,19 @@
     },
     {
       "path": "src/renderer/src/utils/manualStatistics.ts",
-      "sha256": "12b58e8fce7cfffe32c7622c5c277ea518bca5e2b1ab57650f4ace7fc8d5634a"
+      "sha256": "4ebb9c02d0337b024d5c9c6cc1891d6348a783fcc5cb6d75d825e0876f9286cb"
+    },
+    {
+      "path": "src/renderer/src/utils/mapEnchants.ts",
+      "sha256": "006109d0689d455fd22f131d5b0d748b5345c7e7921de6d2d637ddcd4ce183cc"
     },
     {
       "path": "src/renderer/src/utils/mapParser.ts",
-      "sha256": "b8e089ec226457da4a44017e6ec367cd954f9c6f99c761c966c5eeed184b3a05"
+      "sha256": "44ac7ff1b3386a7573d8f481163c64b7aa602cdd740d0224221c43c8e4327609"
     },
     {
       "path": "src/renderer/src/utils/profit.ts",
-      "sha256": "5ee6886632348302b23a88f5e93e861b1704bed089089d016ec15b7462728f09"
+      "sha256": "12efcbe70a36d910501d0679244eeb37952ad09ce148623aef02a13eb8269834"
     },
     {
       "path": "src/renderer/src/utils/publicStrategySetupCode.ts",
@@ -161,7 +169,11 @@
     },
     {
       "path": "src/shared/atlasStats.ts",
-      "sha256": "e0863e018a9351f3654fc86a3ce18713bd19dae22f10b48dcf93fb4fb4abee70"
+      "sha256": "72cdd1c8699b08c144c4b61b7b899c0de86fe1fffef2f00f53f8dcd0feb76a6b"
+    },
+    {
+      "path": "src/shared/atlasSurpassingChance.ts",
+      "sha256": "4d3cb37324017c9e9102a01ff90a10143794d575dcd183651c83c5c9b9731c7f"
     },
     {
       "path": "src/shared/authorNames.ts",
@@ -169,15 +181,19 @@
     },
     {
       "path": "src/shared/authorSubmission.ts",
-      "sha256": "41a1afbbce34e1e6d1d10db42afb115d7fe066d4cbc334d841df491e221ea4b8"
+      "sha256": "b9d9a137051e9f631998d711d30b439d045fc4a15c5b7dbf2360bba889d46099"
     },
     {
       "path": "src/shared/brickMods.ts",
       "sha256": "e2d42095747a037d2977e9a2c35b775c0d6da3c12e500830a9528e06c569d500"
     },
     {
+      "path": "src/shared/covensShareCosts.ts",
+      "sha256": "7a36915ce79f26353c5acace6c2b42024d637311dc6f79441173faad0e9d0bde"
+    },
+    {
       "path": "src/shared/covensWireValidator.mjs",
-      "sha256": "36664ddad6389925fbbcc84080a779e68009ed5cd8dd7ab00c3abf1584bd71de"
+      "sha256": "79fb65dad9d478e44ef0aa95f97f0a1245a0a787d5f60d209619fe58d13d4b4f"
     },
     {
       "path": "src/shared/gameData/manifest.ts",
@@ -197,7 +213,7 @@
     },
     {
       "path": "src/shared/strategyApi.ts",
-      "sha256": "8d84ab65dd665a873cdfee07cde5904b4fcd90f71f7a18586b88c8f86b925ce8"
+      "sha256": "7c78ff68e54c70b1510f63a53038fc83b82aa57771e86c9ff14c0fe044ca079c"
     }
   ]
 }

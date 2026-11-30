@@ -35,21 +35,28 @@ export function CovensEvidence({ runs }: { runs: EvidenceRun[] }) {
     </section>}
     {summary.unknown > 0 && <p>Encounter data unavailable for {maps(summary.unknown)}.</p>}
     {summary.unknownMapTotals > 0 && <p>Encounter map count unavailable for {summary.unknownMapTotals} {summary.unknownMapTotals === 1 ? 'run' : 'runs'}.</p>}
-    <section aria-label="Delirium Orbs">
+    {summary.orbRows.length > 0 && <section aria-label="Delirium Orbs">
       <h3>Delirium Orbs</h3>
       {summary.orbRows.length > 0 && <ul>{summary.orbRows.map(row =>
         <li key={row.id}>{covensItemName(row.id)} ×{number.format(row.used)} · {spendLabel(row.spend, row.missingPrice)}</li>
       )}</ul>}
-      {(summary.orbRows.length !== 1 || summary.unknownOrbRuns > 0) && <p>Total · {spendLabel(summary.knownOrbSpend, summary.unknownOrbRuns > 0)}</p>}
-      {summary.unknownOrbRuns > 0 && <p>Incomplete price or spend data for {summary.unknownOrbRuns} {summary.unknownOrbRuns === 1 ? 'run' : 'runs'}.</p>}
-    </section>
+      {(summary.orbRows.length > 1 || (summary.knownOrbSpend > 0 && summary.unknownOrbRuns > 0 && !summary.orbRows[0].missingPrice)) && <p>Total · {spendLabel(summary.knownOrbSpend, summary.unknownOrbRuns > 0)}</p>}
+    </section>}
     {runs.length === 1 && runs[0].covens?.delirium && <Delirium data={runs[0].covens.delirium} />}
   </section>;
 }
-export function CovensRunSetup({ covens }: { covens: CovensFields }) {
+export function CovensEnchantRows({ covens, maps }: { covens: CovensFields; maps: number | null }) {
+  const rows = covens.enchants ?? (covens.deified_maps ? [{ id:'divine-vessel', used:covens.deified_maps, price_each:null }] : []);
+  return <>{rows.map(row => <div className="wl-setup-line" key={row.id}>
+    <ItemName name={covensItemName(row.id)}>{maps && row.used < maps ? ' · '+row.used+'/'+maps+' maps' : ''}</ItemName>
+    <strong>{covensPriceLabel(row.price_each)}{row.price_each && ' each'}</strong>
+  </div>)}</>;
+}
+export function CovensRunSetup({ covens, maps }: { covens: CovensFields; maps: number | null }) {
   return <>
       {covens.threads?.map(t => <p key={t.slot}>Slot {t.slot} · <ItemName name={covensItemName(t.id)} threadFallback /> ×{t.paid}
         {t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</p>)}
+      <CovensEnchantRows covens={covens} maps={maps} />
       {covens.ember && <p>Ember · <ItemName name={covensItemName(covens.ember.id)} /> · {covensPriceLabel(covens.ember.price_each)}</p>}
   </>;
 }

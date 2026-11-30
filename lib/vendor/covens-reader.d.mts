@@ -8,6 +8,10 @@ export interface CovensFields {
   more_threads: Samples;
   map_stats?: Record<'rarity' | 'pack' | 'currency' | 'more_maps' | 'div_cards', Samples>;
   completion_objectives?: number;
+  deified_maps?: number;
+  primary_enchant?: 'divine-vessel' | 'royal-visage' | null;
+  ember_used?: number;
+  enchants?: { id: 'divine-vessel' | 'royal-visage'; used: number; price_each: Quote }[];
   threads: { id: string; slot: number; paid: number; granted: number; paused: boolean; price_each: Quote }[] | null;
   ember: { id: string; price_each: Quote } | null;
   atlas: { version: string; choices: { node: number; option: number | null }[] } | null;

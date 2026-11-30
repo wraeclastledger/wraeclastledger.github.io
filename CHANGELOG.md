@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Map averages show the map type and party size at the top right. The keyboard skip link stays hidden while browsing until it receives focus.
+- Covens cost breakdowns show any unitemized balance when all component prices are known. The import note identifies desktop 1.0.106 for Divine Vessel and Royal Visage setups.
+
+- Strategy setup and run evidence show the official item art for Divine Vessel and Royal Visage.
+
+- Loot rows show artwork for guardian maps with an omitted tier, numbered Wombgifts and The Black Barya.
+
+- Strategy setup hides a zero Divination Cards map bonus. Orb spending appears when at least one used orb was recorded.
+
 - Covens cost breakdowns use saved run totals when available and mark reconstructed averages with ≈. Single-run strategies show their setup once. Multi-run strategies show Covens evidence in each contributed run.
 - Covens costs include Ember and chisel costs across contributed runs. A dash marks a cost that is missing from any run. Hover over an approximate value to see how it was obtained.
 

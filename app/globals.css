@@ -757,14 +757,15 @@ dialog textarea {
 }
 .skip {
   position: fixed;
-  top: -100px;
+  top: 12px;
   left: 20px;
   background: var(--panel);
   padding: 12px;
   z-index: 1000;
 }
-.skip:focus {
-  top: 12px;
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 @media (max-width: 1100px) {
   .filters {

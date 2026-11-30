@@ -126,6 +126,7 @@ function ErrorNotice({ error, retry }: { error: ApiError; retry: () => void }) {
 function setupVersionNote(detail: StrategyDetail): string {
   const reusable = detail.safe?.reusable_setup;
   const setup = reusable?.status === 'available' ? reusable.value : undefined;
+  if (setup?.covens?.primary_enchant) return 'Requires WraeclastLedger 1.0.106 or later.';
   const atlasUrl = setup ? setup.atlasTreeUrl : detail.setup.atlas?.url;
   const atlas = setup?.covens?.atlas;
   // Version 1.0.100 shipped before these two 3.30 choice nodes were added to the catalogue.
@@ -1315,7 +1316,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                     {state.evidence?.runs.map((run) => (
                       <RunEvidence key={run.ordinal} run={run}>
                         {state.detail!.league === 'Covens' && run.covens && <>
-                          <CovensRunSetup covens={run.covens} />
+                          <CovensRunSetup covens={run.covens} maps={run.observed.map_count} />
                           <CovensEvidence runs={[run]} />
                         </>}
                       </RunEvidence>

@@ -71,12 +71,54 @@ it('itemizes a matching run’s Thread quotes and Ember without billing grants o
   }
   expect(historicalCostRows(s, { ...e, revision: 999 })).toEqual([]);
 });
+it.each([443, 455])('reconciles a six-map enchant run with %ic booked to base and rolling', (base) => {
+  const { s, e, r, covens } = single();
+  s.economics.all_in_cost_per_map_chaos = 500 / 6;
+  r.economics.total_invest_chaos = 500;
+  r.cost_split = { map_and_rolling_chaos: base, threads_after_savings_chaos: 0 };
+  covens.threads = [];
+  covens.ember = null;
+  covens.enchants = [
+    { id: 'divine-vessel', used: 5, price_each: { amount: 4, unit: 'chaos' } },
+    { id: 'royal-visage', used: 1, price_each: { amount: 25, unit: 'chaos' } },
+  ];
+  const rows = historicalCostRows(s, e);
+  expect(rows.find(item => item.name === 'Other costs · not itemized')?.value)
+    .toEqual(base === 443 ? expect.closeTo(2, 10) : undefined);
+  expect(rows.reduce((sum, item) => sum + item.value!, 0)).toBeCloseTo(500 / 6, 10);
+});
 it('shows the same fractional Thread unit price in setup and run evidence', () => {
   const { s, e, covens } = single();
   covens.threads![0].price_each = { amount: 0.35, unit: 'chaos' };
   expect(rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />))
     .toContain('Bestiary Thread ×1 · 2 granted0.35c each');
-  expect(rendered(<CovensRunSetup covens={covens} />)).toContain('Bestiary Thread ×1 · 2 granted · 0.35c each');
+  expect(rendered(<CovensRunSetup covens={covens} maps={s.coverage.map_count} />)).toContain('Bestiary Thread ×1 · 2 granted · 0.35c each');
+});
+it('keeps the official enchant artwork in strategy and run rows with partial coverage', () => {
+  const { s, e, covens } = single();
+  covens.threads = [];
+  covens.ember = null;
+  covens.enchants = [
+    { id: 'divine-vessel', used: 5, price_each: { unit: 'chaos', amount: 4 } },
+    { id: 'royal-visage', used: 1, price_each: { unit: 'chaos', amount: 25 } },
+  ];
+  for (const view of [
+    <PrototypeDetail key="strategy" strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />,
+    <CovensRunSetup key="evidence" covens={covens} maps={6} />,
+  ]) {
+    const host = document.createElement('div');
+    host.innerHTML = renderToStaticMarkup(view);
+    expect(host.textContent).not.toContain('See the available item setup for each run below.');
+    for (const [label, file] of [
+      ['Divine Vessel · 5/6 maps', 'SinFlaskEmpty.png'],
+      ['Royal Visage · 1/6 maps', 'UberVaalComplete.png'],
+    ]) {
+      const row = [...host.querySelectorAll('.wl-setup-line')].find(el => el.textContent?.includes(label));
+      const url = new URL(row!.querySelector('img')!.src);
+      expect(url.origin).toBe('https://web.poecdn.com');
+      expect(url.pathname.split('/').pop()).toBe(file);
+    }
+  }
 });
 it('uses exact artwork for all supported Covens setup items', () => {
   for (const id of [...catalogue.threads, ...catalogue.embers, ...catalogue.orbs]) {
@@ -97,7 +139,7 @@ it('shows matching Thread and Ember images in setup and expanded run evidence, w
   expect(icons.every(img => img.getAttribute('alt') === '')).toBe(true);
   expect(breakdown.querySelector('img')).toBeNull();
   const evidenceHost = document.createElement('div');
-  evidenceHost.innerHTML = renderToStaticMarkup(<CovensRunSetup covens={covens} />);
+  evidenceHost.innerHTML = renderToStaticMarkup(<CovensRunSetup covens={covens} maps={s.coverage.map_count} />);
   expect([...evidenceHost.querySelectorAll('img')].map(img => img.getAttribute('src')))
     .toEqual(icons.map(img => img.getAttribute('src')));
 });
@@ -132,9 +174,9 @@ it('distinguishes partial, missing and zero spend, using each run’s Divine rat
   covens.orbs = [{ id: 'deli-fine', used: 1, price_each: { unit: 'divine', amount: 1 } }];
   expect(text()).toContain('Fine Delirium Orb ×1 · cost unknown');
   covens.orbs = null;
-  expect(text()).toContain('Total · cost unknown');
+  expect(text()).not.toContain('Delirium Orbs');
   covens.orbs = [];
-  expect(text()).toContain('Total · 0c');
+  expect(text()).not.toContain('Delirium Orbs');
 });
 it('groups confirmed map modifiers with their denominator and discloses unreadable maps', () => {
   const { covens, e } = single();
@@ -230,10 +272,12 @@ it('omits the one-run setup disclosure and Atlas choice list', () => {
 it('shows a pooled cost only when every run contributes, preserving saved zeroes', () => {
   const { s, e, r } = single();
   const saved: EvidencePage['runs'][number] = { ...r, ordinal: 2, observed: { ...r.observed, map_count: 2 },
+    economics: { ...r.economics, total_invest_chaos: 16 },
     cost_split: { map_and_rolling_chaos: 8, threads_after_savings_chaos: 0 } };
   e.runs.push(saved);
   s.coverage.run_count = 2;
   s.coverage.map_count = 8;
+  s.economics.all_in_cost_per_map_chaos = (84 + 16) / 8;
   expect(historicalCostRows(s,e)).toEqual([
     { name: 'Base map + rolling costs', value: 1, estimated: true },
     { name: 'Threads', value: 7.5, estimated: true },
