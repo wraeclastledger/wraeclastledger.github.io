@@ -202,7 +202,10 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     }
     return { name, value: bucket.sum / bucket.maps, ...(bucket.reconstructed ? { estimated: true } : {}) };
   }
-  const rows = [row('Base map + rolling costs', base), row('Threads', threads)];
+  const rows = [row('Base map + rolling costs', base)];
+  const threadRow = row('Threads', threads);
+  const usedThreads = runs.some(run => run.covens?.threads?.some(slot => !slot.paused && (slot.paid > 0 || slot.granted > 0)));
+  if (usedThreads || threadRow.value !== 0) rows.push(threadRow);
   for (const [id, bucket] of enchants) rows.push(row(covensItemName(id), bucket));
   for (const [category, bucket] of [['Chisels', chisels], ['Allflame Embers', embers]] as const) {
     if (bucket.names.size) rows.push(row(bucket.names.size === 1 ? [...bucket.names][0] : category, bucket));
@@ -287,8 +290,8 @@ export function mapRequirementTiles(
       const measured = runs && pooledMapMetric(runs, key);
       // Historical senders supplied only the published average for these fields.
       if (published !== undefined && !runs?.some(run => run.covens?.map_stats)) {
-        if (published != null && (key !== 'currency' || published > 0)) tiles.push([name, published]);
-      } else if (measured && (key !== 'div_cards' || measured.mean > 0)) tiles.push([name, measured.mean]);
+        if (published != null && published !== 0) tiles.push([name, published]);
+      } else if (measured && measured.mean !== 0) tiles.push([name, measured.mean]);
     };
     add('Atlas Drops', 'atlas_drops');
     add('Rarity', 'rarity', observed.rarity_average);
@@ -306,7 +309,7 @@ export function mapRequirementTiles(
   ];
   if (observed.currency_average != null && observed.currency_average > 0)
     entries.push(['Currency', observed.currency_average]);
-  return entries.filter((entry): entry is [string, number] => entry[1] != null);
+  return entries.filter((entry): entry is [string, number] => entry[1] != null && entry[1] !== 0);
 }
 
 export function displayedMod(average: number | null, mapType: string | null) {

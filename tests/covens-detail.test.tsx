@@ -83,6 +83,7 @@ it.each([443, 455])('reconciles a six-map enchant run with %ic booked to base an
     { id: 'royal-visage', used: 1, price_each: { amount: 25, unit: 'chaos' } },
   ];
   const rows = historicalCostRows(s, e);
+  expect(rows.map(item => item.name)).not.toContain('Threads');
   expect(rows.find(item => item.name === 'Other costs · not itemized')?.value)
     .toEqual(base === 443 ? expect.closeTo(2, 10) : undefined);
   expect(rows.reduce((sum, item) => sum + item.value!, 0)).toBeCloseTo(500 / 6, 10);

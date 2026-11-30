@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Covens cost breakdowns omit the zero-cost Threads row when no Threads were used.
+
+- Map averages omit zero and missing reward bonuses.
+
 - Map averages show the map type and party size at the top right. The keyboard skip link stays hidden while browsing until it receives focus.
 - Covens cost breakdowns show any unitemized balance when all component prices are known. The import note identifies desktop 1.0.106 for Divine Vessel and Royal Visage setups.
 
