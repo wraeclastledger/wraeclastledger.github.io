@@ -21,8 +21,26 @@ or browser behavior. See [release checks](../PRODUCTION_READINESS.md).
 
 `artifact-manifest.json` lists file sizes and SHA256 hashes. `release-policy.json`
 records the selected profile, strategy and summary API URLs, manifest digest and proposed headers.
-The header proposal derives inline-script hashes from the actual exported HTML;
-a rebuild may change those hashes even for the same source revision.
+Both HTML exports use same-origin, content-hashed bootstrap files. The script
+policy is stable across builds. The Pages workflow retrieves the last successful
+publication's release evidence and compares its index with the live page. It
+copies one generation of verified static assets for older tabs, including chunks,
+workers, CSS and WASM. The new generation list excludes those inherited files.
+The checked maintenance page is also a valid starting point for restoring the
+website. If GitHub confirms the previous run or archive is absent or the archive
+has expired, preparation checks that the live homepage returns HTTP 200 with a
+body, reports the skipped byte comparison in the job summary, and builds without
+inherited assets. An open tab may need a reload. Lookup and download failures,
+incomplete responses, mismatched files and failed live checks stop preparation.
+Retain previous release evidence for exact rollback.
+
+For the first deployment of external scripts, serve the candidate under the
+existing policy. Verify the home, strategy and 404 pages and the previous assets.
+Allow ten minutes after verifying the new HTML is live. Make fresh requests on
+the apex and www, verify redirects and page bytes, and exercise the home page,
+a strategy and the 404 page before approving removal of the retired inline
+hashes. Restoring an inline-script release also requires
+restoring its compatible policy before serving its HTML.
 
 Vite metadata remains in build evidence rather than the static directory. Hidden
 entries are rejected because Pages packaging omits them. Compare the downloaded

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The website loads its startup scripts from the same origin. Pages deployments retain the previous build’s static assets for open tabs.
+
 - Setup codes preserve an explicit None enchant selection for WraeclastLedger 1.0.107 and later.
 - Strategy pages show each Allflame Ember used in a mixed run, its cost per map, and the 1.0.107 desktop requirement.
 

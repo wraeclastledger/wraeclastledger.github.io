@@ -11,7 +11,7 @@ const forbidden = ['Synthetic C1 review', 'synthetic local review data',
   'DROP-OWNER', 'DROP-DISCORD', 'api.example.test', 'VITE_SAFE_READER_REVIEW',
   'VITE_COMMUNITY_REVIEW', 'VITE_REVIEW_HOME_COMMUNITY'];
 
-export function inspectArtifact(directory, profile) {
+export function inspectArtifact(directory, profile, { allowBuildScripts = false } = {}) {
   const root = directory instanceof URL ? fileURLToPath(directory) : directory;
   const { apiUrl, summaryApiUrl } = assertBuildEnvironment({ WEBSITE_BUILD_PROFILE: profile });
   const manifest = [];
@@ -56,14 +56,13 @@ export function inspectArtifact(directory, profile) {
     throw new Error('Missing static entry or browser compression asset');
   }
   if (compiledApis.size !== 2) throw new Error('Strategy or summary API missing from compiled JavaScript');
-  const headers = artifactHeaders(html, profile);
+  const headers = artifactHeaders(html, profile, allowBuildScripts);
   return { profile, apiUrl, summaryApiUrl, manifest: manifest.sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : 0), headers };
 }
 
 // Values for a separately applied response-header rule, NOT a Pages _headers file.
-export function artifactHeaders(documents, profile) {
+export function artifactHeaders(documents, profile, allowBuildScripts = false) {
   assertBuildEnvironment({ WEBSITE_BUILD_PROFILE: profile });
-  const hashes = new Set();
   for (const html of documents) {
     const dom = new JSDOM(html);
     try {
@@ -74,11 +73,11 @@ export function artifactHeaders(documents, profile) {
         if (script.hasAttribute('src') && new URL(script.getAttribute('src'), WEBSITE_ORIGIN).origin !== WEBSITE_ORIGIN) {
           throw new Error('External script in static artifact');
         }
-        if (script.textContent) hashes.add(`'sha256-${createHash('sha256').update(script.textContent).digest('base64')}'`);
+        if (script.textContent && !allowBuildScripts) throw Error('Inline script in final artifact');
       }
     } finally { dom.window.close(); }
   }
-  const csp = ["default-src 'self'", `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(' ')}`.trim(),
+  const csp = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'", "img-src 'self' https://web.poecdn.com",
     `connect-src 'self'${profile === 'pages' ? ' ' + new URL(PAGES_API_URL).origin : ''}`,
     "worker-src 'self'", "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'", "form-action 'none'"].join('; ');

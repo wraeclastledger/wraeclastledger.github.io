@@ -22,6 +22,7 @@ jobs:
     permissions:
       contents: read
       pages: read
+      actions: read
     env:
       SOURCE_SHA: ${{ inputs.source_sha }}
       CI: 'true'
@@ -47,6 +48,10 @@ jobs:
         with:
           node-version: '24.20.0'
           package-manager-cache: false
+      - name: Retrieve assets from the last published website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/previous-pages.mjs
       - name: Validate and build Pages candidate
         run: |
           test "$(node --version)" = 'v24.20.0'
