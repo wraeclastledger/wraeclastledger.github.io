@@ -79,7 +79,9 @@ it('retries evidence for one run and keeps the strategy visible', async () => {
   let attempts = 0;
   vi.mocked(fetch).mockImplementation(async url => {
     const target = url instanceof Request ? url.url : url;
-    if (!new URL(target, 'http://localhost').pathname.endsWith('/evidence')) {
+    const request = new URL(target, 'http://localhost');
+    if (request.searchParams.get('format') === 'change-history-v1') return new Response(null, { status: 400 });
+    if (!request.pathname.endsWith('/evidence')) {
       const single = detail();
       single.coverage.run_count = 1;
       return response(single);
@@ -93,6 +95,7 @@ it('retries evidence for one run and keeps the strategy visible', async () => {
   expect(retry?.textContent).toBe('Retry');
   await click(retry);
   expect(attempts).toBe(2);
+  expect(host.querySelector('.wl-history-marker')).toBeNull();
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(host.textContent).not.toContain('Contributed runs');
 });

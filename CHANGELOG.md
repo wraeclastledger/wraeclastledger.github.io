@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Select Edited or Corrected on the update line below the author to see dated title, tag, note and run-cost changes on a current strategy. Hover over Corrected or focus it with the keyboard for a preview of the latest cost change.
+
 - Loot rows show artwork for cluster jewels with passive counts and item levels, Refracting Fog, Originator’s Exalted Orb and other Covens currencies.
 
 - Loot evidence distinguishes farm profit from changes in stash prices. Strategies combining older and newer runs label the mixed calculation.

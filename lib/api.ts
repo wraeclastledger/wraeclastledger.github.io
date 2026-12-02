@@ -1,3 +1,4 @@
+import { validateHistory, type ChangeHistory } from './change-history';
 import type { EvidencePage, ListPage, StrategyDetail, Query } from './model';
 import type { CommunitySummary } from './community-summary';
 import { queryParams, UUID } from './routes';
@@ -444,6 +445,15 @@ export class PublicApi {
     )
       throw new ApiError('invalid');
     return page;
+  }
+  async changeHistory(id: string, revision: number, signal: AbortSignal, before?: number) {
+    if (!this.v2 || !UUID.test(id) || !Number.isSafeInteger(revision) || revision < 1 ||
+        (before !== undefined && (!Number.isSafeInteger(before) || before < 1 || before > revision)))
+      throw new ApiError('invalid');
+    const query = new URLSearchParams({ format: 'change-history-v1' });
+    if (before !== undefined) query.set('before', String(before));
+    return this.read<ChangeHistory>(`/strategies/${id}/evidence?${query}`,
+      value => validateHistory(value, revision, before), signal);
   }
   async detail(id: string, signal: AbortSignal) {
     if (!UUID.test(id)) throw new ApiError('invalid');

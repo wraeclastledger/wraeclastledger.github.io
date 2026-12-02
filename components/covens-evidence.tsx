@@ -54,6 +54,7 @@ export function CovensEnchantRows({ covens, maps }: { covens: CovensFields; maps
 }
 export function CovensRunSetup({ covens, maps }: { covens: CovensFields; maps: number | null }) {
   return <>
+      {!!covens.threads?.length && <strong>Original Thread slot prices</strong>}
       {covens.threads?.map(t => <p key={t.slot}>Slot {t.slot} · <ItemName name={covensItemName(t.id)} threadFallback /> ×{t.paid}
         {t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</p>)}
       <CovensEnchantRows covens={covens} maps={maps} />

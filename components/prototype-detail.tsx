@@ -9,6 +9,8 @@ import {
   displayedCosts,
   relativeActivity,
 } from '../lib/presentation';
+import { StrategyHistory } from './strategy-history';
+import type { PublicApi } from '../lib/api';
 import type { ReactNode } from 'react';
 import { authorLabel } from '../lib/safe-api';
 import { PublicAuthor } from './public-author';
@@ -69,11 +71,13 @@ function Metric({
 }
 export default function PrototypeDetail({
   strategy: s,
+  api,
   onCopy,
   copyBusy,
   evidence,
 }: {
   strategy: StrategyDetail;
+  api?: PublicApi;
   onCopy: (text: string) => void;
   copyBusy: boolean;
   evidence?: EvidencePage | null;
@@ -97,12 +101,8 @@ export default function PrototypeDetail({
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
   const deli = setupItemName('delirium', setup.delirium?.type ?? null);
-  return (
+  const renderSummary = (marker: ReactNode) => (
     <>
-      <p className="wl-breadcrumb">
-        <SemanticIcon name="public" size={24} fallback={<Globe size={14} />} /> {s.scope === 'frozen' ? 'Frozen strategy' : 'Public strategy'} ·{' '}
-        {s.league || 'League not recorded'} · Revision {number(s.revision, 0)}
-      </p>
       <header className="wl-hero">
         <div>
           <Tags tags={s.tags} />
@@ -136,6 +136,7 @@ export default function PrototypeDetail({
               {s.updated_at ? 'Updated' : 'Published'} {relativeActivity(date)}
             </time>{' '}
             · {number(o.map_count, 0)} maps
+            {marker && <span className="wl-history-status"> · {marker}</span>}
           </p>
         </div>
         <div className="wl-run-summary">
@@ -217,6 +218,17 @@ export default function PrototypeDetail({
         />
         <Metric title="Cost / map" value={costPerMap(e.all_in_cost_per_map_chaos)} />
       </div>
+    </>
+  );
+  return (
+    <>
+      <p className="wl-breadcrumb">
+        <SemanticIcon name="public" size={24} fallback={<Globe size={14} />} /> {s.scope === 'frozen' ? 'Frozen strategy' : 'Public strategy'} ·{' '}
+        {s.league || 'League not recorded'} · Revision {number(s.revision, 0)}
+      </p>
+      <StrategyHistory key={JSON.stringify([s.id, s.scope, s.revision, s.read_version])} strategy={s} api={api}>
+        {renderSummary}
+      </StrategyHistory>
       <Section title="Loot breakdown" meta={price != null ? `Authored Divine price: ${number(price)}c` : 'Authored historical values'}>
         <LootEvidence
           loot={s.loot}
@@ -231,6 +243,7 @@ export default function PrototypeDetail({
         <div className="wl-setup-columns">
           <div className="wl-setup-pane">
             <span className="wl-field-label">{s.league === 'Covens' ? 'Map setup' : 'Scarabs and map setup'}</span>
+            {!!covens?.threads?.length && <span className="wl-field-label">Original Thread slot prices</span>}
             {covens?.threads?.map(slot => {
               return <div className="wl-setup-line" key={slot.slot}>
                 <ItemName name={covensItemName(slot.id)} threadFallback> ×{slot.paid}{slot.granted > 0 && ` · ${slot.granted} granted`}</ItemName>

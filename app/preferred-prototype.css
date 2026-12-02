@@ -252,6 +252,82 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+#wl-pages-review .wl-history-status { white-space: nowrap; }
+#wl-pages-review .wl-history-marker {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: light-dark(#355e7a, #a4bbcd);
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#wl-pages-review .wl-history-marker::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+#wl-pages-review .wl-history-marker:hover,
+#wl-pages-review .wl-history-marker:focus-visible { color: light-dark(#145984, #b9e2ff); }
+#wl-pages-review .wl-history-marker:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* The tooltip is portalled outside the strategy page. */
+.wl-correction-preview {
+  display: grid;
+  gap: 3px;
+  max-width: min(22rem, calc(100vw - 24px));
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 3px 12px #0003;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.wl-correction-preview strong, .wl-correction-preview small {
+  color: var(--muted);
+  font-size: 11px;
+}
+#wl-pages-review .wl-history-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+#wl-pages-review .wl-history-toggle span { color: light-dark(#216a9f, #82c8f7); }
+#wl-pages-review .wl-history > div { padding: 0 14px 12px; }
+#wl-pages-review .wl-revision {
+  border-top: 1px solid light-dark(#d8dce1, #363b43);
+  overflow-wrap: anywhere;
+}
+#wl-pages-review .wl-revision summary { padding: 10px 0; cursor: pointer; }
+#wl-pages-review .wl-revision table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+#wl-pages-review .wl-revision td, #wl-pages-review .wl-revision th {
+  padding: 5px;
+  vertical-align: top;
+  border-bottom: 1px solid light-dark(#d8dce1, #363b43);
+}
+#wl-pages-review .wl-cost-history th:first-child { width: 15%; }
+#wl-pages-review .wl-cost-history thead th:nth-child(2) { width: 43%; }
+#wl-pages-review .wl-revision p { margin: 8px 0 12px; }
+#wl-pages-review .wl-revision p strong { margin-inline-start: 8px; }
 #wl-pages-review .wl-positive {
   color: light-dark(#147552, #56c796);
 }

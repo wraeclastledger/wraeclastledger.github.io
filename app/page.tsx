@@ -1294,6 +1294,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                 value={{ values: nav.disclosures, change: changeDisclosure }}
               >
                 <PrototypeDetail
+                  api={api}
                   strategy={state.detail}
                   evidence={state.evidence}
 
