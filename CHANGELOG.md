@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Loot rows show artwork for cluster jewels with passive counts and item levels, Refracting Fog, Originator’s Exalted Orb and other Covens currencies.
+
 - Loot evidence distinguishes farm profit from changes in stash prices. Strategies combining older and newer runs label the mixed calculation.
 
 - The website loads its startup scripts from the same origin. Pages deployments retain the previous build’s static assets for open tabs.

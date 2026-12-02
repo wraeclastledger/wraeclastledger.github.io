@@ -55,6 +55,10 @@ export function artwork(name: string): string | null {
   const key = name.trim().toLowerCase();
   const exact = exactArtwork(key);
   if (exact) return exact;
+  // WealthyExile appends passive count and item level to the cluster enchant name.
+  const cluster = /^(.+) (?:[2-9]|1[0-2])p\/(?:[1-9]\d?|100)$/.exec(key);
+  if (cluster && provenance.sources[cluster[1] as keyof typeof provenance.sources]?.type === 'ClusterJewel')
+    return exactArtwork(cluster[1]);
   if (key === 'royal visage') return 'https://web.poecdn.com/image/Art/2DItems/Maps/UberVaalComplete.png';
   if (key === 'the black barya')
     return 'https://web.poecdn.com/image/Art/2DItems/Currency/Faridun/FaridunBossKey.png';

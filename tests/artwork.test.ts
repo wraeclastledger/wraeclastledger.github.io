@@ -11,6 +11,19 @@ import gemNames from '../lib/artwork-gem-names.json';
 import equipmentNames from '../lib/artwork-equipment-names.json';
 
 describe('verified public artwork', () => {
+  it('resolves passive-count and item-level suffixes only on known cluster jewel enchants', () => {
+    const enchant = '6% increased Mana Reservation Efficiency of Skills';
+    expect(lootArtwork(enchant + ' 3p/84')).toBe(catalogue['6% increased mana reservation efficiency of skills']);
+    expect(lootArtwork('12% increased Fire Damage 12p/84')).toBe(catalogue['12% increased fire damage']);
+    for (const name of ['Divine Orb 3p/84', 'Unknown enchant 3p/84', enchant + ' 3p/', enchant + ' 3p/84 extra'])
+      expect(lootArtwork(name)).toBeNull();
+  });
+  it('uses the Covens currency artwork for Fog and the new Exalted Orbs', () => {
+    expect(lootArtwork('Refracting Fog')).toMatch(/\/Delirium\.png$/);
+    expect(lootArtwork('Originator’s Exalted Orb')).toMatch(/\/OriginatorsExaltedOrb\.png$/);
+    expect(lootArtwork('Primordial Exalted Orb')).toBe(catalogue['primordial exalted orb']);
+    expect(lootArtwork('Unknown Exalted Orb')).toBeNull();
+  });
   it('resolves tierless guardian maps, numbered Wombgifts and The Black Barya', () => {
     for (const name of ['Baran Map', 'Drox Map', 'Veritania Map', 'The Enslaver Map', 'The Constrictor Map']) {
       const tiered = artwork(name + ' (Tier 16)');

@@ -30500,6 +30500,61 @@
       "league": "Covens",
       "family": "exchange",
       "type": "DeliriumOrb"
+    },
+    "alchemy shard": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "maven's chisel of threads": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "soul core of finesse": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "soul core of instability": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "soul core of might": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "refracting fog": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "dextral catalyst": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "originator's exalted orb": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "primordial exalted orb": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "sinistral catalyst": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
+    },
+    "soul core of intellect": {
+      "league": "Covens",
+      "family": "exchange",
+      "type": "Currency"
     }
   }
 }
