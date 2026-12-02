@@ -90,7 +90,7 @@ describe('shared safe website reader', () => {
     await api.list(DEFAULT_QUERY, null, signal());
     const d = await api.detail(fixture.detail.id, signal());
     await api.evidence(d.id, null, signal(), d);
-    expect(String(fetcher.mock.calls[2][0])).toContain('format=covens-v1');
+    expect(String(fetcher.mock.calls[2][0])).toContain('format=farm-profit-v2');
     expect(String(fetcher.mock.calls[2][0])).toContain('revision=2&read_version=' + d.read_version);
     for (const [url, options] of fetcher.mock.calls) {
       expect(url).toMatch(/^\/web\/v2\//); expect(options).toMatchObject({ cache: 'no-store', credentials: 'omit', redirect: 'error' });
@@ -131,7 +131,7 @@ describe('shared safe website reader', () => {
     expect(fetcher.mock.calls[2][0]).toContain(`/retrospectives/${fixture.snapshot}/strategies/${d.id}/evidence?`);
     fetcher.mockResolvedValueOnce(response({ ...page, read_version: fixture.snapshot }));
     await expect(api.evidence(d.id, null, signal(), d)).rejects.toMatchObject({ kind: 'invalid' });
-    expect(fetcher.mock.calls[1][0]).toBe(`/web/v2/retrospectives/${fixture.snapshot}/strategies/${d.id}?format=covens-enchants-v2`);
+    expect(fetcher.mock.calls[1][0]).toBe(`/web/v2/retrospectives/${fixture.snapshot}/strategies/${d.id}?format=farm-profit-v2`);
   });
   it('retains only recorded frozen totals and never assigns one quote to a pool', () => {
     const raw = structuredClone(fixture.frozen);

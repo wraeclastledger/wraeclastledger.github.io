@@ -3,6 +3,17 @@ import { validCovens, type CovensFields } from './vendor/covens-reader.mjs';
 import type { EvidencePage, EvidenceRun, ListPage, StrategyDetail, StrategyRow } from './model';
 import { isStrategySetupCode, publicStrategySetup, type StrategySetupCode } from './vendor/strategy-setup';
 
+// The pinned reader validates the common row and total schema. Newer loot versions
+// use the same fields and select how players should interpret market changes.
+function lootMethod(input: unknown) {
+  if (input && typeof input === 'object' && 'loot' in input && input.loot &&
+      typeof input.loot === 'object' && 'version' in input.loot &&
+      (input.loot.version === 2 || input.loot.version === 3)) {
+    return { version: input.loot.version, payload: { ...input, loot: { ...input.loot, version: 1 } } };
+  }
+  return { version: undefined, payload: input };
+}
+
 export function safeList(value: unknown, snapshot: string | null = null): ListPage {
   const page = parseSafeList(value);
   if (page.scope !== (snapshot ? 'frozen' : 'current') || page.snapshot_key !== snapshot
@@ -25,20 +36,25 @@ export function safeDetail(value: unknown, id: string, snapshot: string | null =
       value = { ...value, reusable_setup: { ...setup, value: base } };
     }
   }
-  const detail = parseSafeDetail(value);
+  const method = lootMethod(value);
+  const detail = parseSafeDetail(method.payload);
   if (detail.id !== id || detail.community !== null || detail.scope !== (snapshot ? 'frozen' : 'current')
     || detail.snapshot_key !== snapshot || detail.lifecycle.state !== detail.scope
     || (snapshot !== null && (detail.continuation_setup.status !== 'unavailable'
       || detail.continuation_setup.reason !== 'frozen' || detail.lifecycle.continuation_reason !== 'frozen')))
     throw Error('Invalid strategy identity');
   if (enrichedSetup && detail.reusable_setup.status === 'available') detail.reusable_setup.value = enrichedSetup;
-  return { ...detail, safe: detail } as StrategyDetail;
+  const loot = method.version && detail.loot ? { ...detail.loot, version: method.version } : detail.loot;
+  return { ...detail, loot, safe: detail } as StrategyDetail;
 }
 export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePage {
+  const methods: Array<number | undefined> = [];
   const extensions: Pick<EvidenceRun, 'covens' | 'cost_split'>[] = [];
   if (value && typeof value === 'object' && 'runs' in value && Array.isArray(value.runs)) {
     if (value.runs.length > 100) throw Error('Invalid evidence page size');
-    value = { ...value, runs: value.runs.map((entry: unknown) => {
+    value = { ...value, runs: value.runs.map((raw: unknown) => {
+      const { payload: entry, version } = lootMethod(raw);
+      methods.push(version);
       if (!entry || typeof entry !== 'object' || !('covens' in entry)) {
         extensions.push({});
         return entry;
@@ -72,7 +88,8 @@ export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePa
     // Older public investment totals can be rounded to one decimal.
     if (split && (total === null || split.map_and_rolling_chaos + split.threads_after_savings_chaos > total + 0.05 + Number.EPSILON * total))
       throw Error('Saved costs exceed run investment');
-    return { ...run, ...extensions[i] };
+    const loot = methods[i] && run.loot ? { ...run.loot, version: methods[i] } : run.loot;
+    return { ...run, loot, ...extensions[i] };
   }) } as EvidencePage;
 }
 export function safeCatalogue(value: unknown) {

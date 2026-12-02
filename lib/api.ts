@@ -454,7 +454,10 @@ export class PublicApi {
   private async readSafeDetail(path: string, id: string, signal: AbortSignal, snapshot: string | null = null) {
     const read = (format: string) => this.read<StrategyDetail>(path + '?format=' + format,
       v => { safeDetail(v, id, snapshot); }, signal);
-    const value = await read('covens-enchants-v2').catch(error => {
+    const value = await read('farm-profit-v2').catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400) throw error;
+      return read('covens-enchants-v2');
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400) throw error;
       return read('covens-enchants-v1');
     }).catch(error => {
@@ -499,7 +502,7 @@ export class PublicApi {
         prefix = '/retrospectives/' + detail.snapshot_key;
       }
       p.set('revision', String(detail.revision)); p.set('read_version', detail.read_version);
-      p.set('format', detail.league === 'Covens' ? 'covens-enchants-v2' : 'covens-v1');
+      p.set('format', 'farm-profit-v2');
     }
     if (cursor) p.set('cursor', cursor);
     const readPage = () => this.read<EvidencePage>(
@@ -508,6 +511,10 @@ export class PublicApi {
       signal,
     );
     return readPage().catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400 || p.get('format') !== 'farm-profit-v2') throw error;
+      p.set('format', detail?.league === 'Covens' ? 'covens-enchants-v2' : 'covens-v1');
+      return readPage();
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400 || p.get('format') !== 'covens-enchants-v2') throw error;
       p.set('format', 'covens-enchants-v1');
       return readPage();

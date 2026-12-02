@@ -74,6 +74,7 @@ export interface LootRow {
   } | null;
 }
 export interface Loot {
+  version?: number;
   rows: LootRow[];
   categories: { category: string; value_chaos: number }[];
   has_baseline: boolean;

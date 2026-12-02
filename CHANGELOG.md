@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Loot evidence distinguishes farm profit from changes in stash prices. Strategies combining older and newer runs label the mixed calculation.
+
 - The website loads its startup scripts from the same origin. Pages deployments retain the previous build’s static assets for open tabs.
 
 - Setup codes preserve an explicit None enchant selection for WraeclastLedger 1.0.107 and later.

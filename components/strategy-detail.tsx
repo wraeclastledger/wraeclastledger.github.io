@@ -475,10 +475,11 @@ export function LootEvidence({
 
       <div className="summary-line">
         <span>Recorded category total {lootMoney(categoryTotal)}</span>
+        {loot.version === 3 && <span>Mixed profit methods · older runs include stash price changes.</span>}
         <span>Inventory flow {lootMoney(loot.inventory_flow_chaos)}</span>
 
         <span>
-          Market revaluation {lootMoney(loot.market_revaluation_chaos)}
+          {loot.version === 2 ? 'Market change outside profit' : 'Market revaluation'} {lootMoney(loot.market_revaluation_chaos)}
         </span>
 
         <span>Manual additions {lootMoney(loot.manual_total_chaos)}</span>
