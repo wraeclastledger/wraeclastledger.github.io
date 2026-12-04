@@ -254,12 +254,14 @@ export default function PrototypeDetail({
       <Section title="Strategy setup" meta="Authored values">
         <div className="wl-setup-columns">
           {(hasItems || itemsByRun) && <div className="wl-setup-pane">
-            <span className="wl-field-label">{s.league === 'Covens' ? 'Map setup' : 'Scarabs and map setup'}</span>
+            <span className="wl-field-label">{s.league === 'Covens'
+              ? pooled ? 'Map investment · average prices' : 'Map setup'
+              : 'Scarabs and map setup'}</span>
             {(['thread', 'enchant'] as const).map(kind => {
               const items = pooled?.items.filter(row => row.kind === kind);
               if (!items?.length) return null;
               return <div key={kind} className={kind === 'thread' ? 'wl-thread-prices' : undefined}>
-                <span className="wl-field-label">{kind === 'thread' ? 'Map-weighted Thread prices' : 'Enchant'}</span>
+                {kind === 'enchant' && <span className="wl-field-label">Enchant</span>}
                 {items.map(row => <div className="wl-setup-line" key={row.key}>
                   <ItemName name={covensItemName(row.id)} threadFallback={kind === 'thread'}>{row.quantity && ' ' + row.quantity}{row.coverage}</ItemName>
                   <strong>{row.price == null ? 'Price unknown' : number(row.price, 2) + 'c each'}</strong>
