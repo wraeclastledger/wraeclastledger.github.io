@@ -323,6 +323,29 @@ describe.each(['default', 'legacy prototype link'])(
       expect(document.querySelector('.tag-popover')).toBeNull();
       expect(location.hash).toBe(hash);
     });
+    it('keeps open disclosures when Chrome throttles history writes during scrolling', async () => {
+      history.replaceState(null, '', '#/strategy/' + id(1));
+      await mount();
+      const write = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
+      try {
+        for (let i = 0; i < 150; i++) window.dispatchEvent(new Event('scroll'));
+        expect(write).not.toHaveBeenCalled();
+        const breakdown = (section: Element) => [...section.querySelectorAll('button')].find(
+          button => button.textContent?.includes('item breakdown'),
+        )!;
+        const pooled = breakdown(host);
+        await click(pooled);
+        const run = host.querySelectorAll<HTMLDetailsElement>('details.run')[1];
+        await click(run.querySelector('summary'));
+        const items = breakdown(run);
+        await click(items);
+        expect(run.open).toBe(true);
+        expect(pooled.getAttribute('aria-expanded')).toBe('true');
+        expect(items.getAttribute('aria-expanded')).toBe('true');
+      } finally {
+        write.mockRestore();
+      }
+    });
     it('treats About and Privacy as one detour and restores expanded evidence on Back', async () => {
       history.replaceState(null, '', '#/strategy/' + id(1));
       await mount();

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Opening an item breakdown after scrolling keeps the other loot tables and contributed runs open.
+
 - Multi-run Covens strategy cards use a single “Map investment · average prices” heading.
 
 - Strategy cards hide empty notes, regex, map setup and Atlas panels. Recorded Atlas points remain visible without a link.

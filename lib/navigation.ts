@@ -42,7 +42,7 @@ export function readNavigation(value: unknown): Navigation {
         ? Object.entries(v.disclosures)
             .filter(
               ([key, value]) =>
-                /^(pooled|title|run-\d+|loot-\d+)$/.test(key) &&
+                /^(title|run-\d+|(pooled|loot-\d+)(-divines)?)$/.test(key) &&
                 typeof value === 'boolean',
             )
             .slice(0, 64)

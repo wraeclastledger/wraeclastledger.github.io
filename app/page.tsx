@@ -169,7 +169,12 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
 
   const routeRef = useRef<Route>(initialRoute);
 
-  const [nav, setNav] = useState<Navigation>(navigationDefault);
+  const [nav, renderNav] = useState<Navigation>(navigationDefault);
+  const activeNav = useRef(nav);
+  const setNav = (entry: Navigation) => {
+    activeNav.current = entry;
+    renderNav(entry);
+  };
   const [directoryReady, setDirectoryReady] = useState(false);
   const [communityName, setCommunityName] = useState('');
 
@@ -214,7 +219,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
   }, [state.page]);
 
   const snapshot = (): Navigation => ({
-    ...readNavigation(history.state),
+    ...activeNav.current,
 
     marker: 'wl-c1',
 
@@ -388,15 +393,16 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
       syncRoute(next);
     };
 
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
     const scroll = () => {
-      if (!restore.current && history.state?.marker === 'wl-c1')
-        history.replaceState(
-          { ...history.state, scroll: window.scrollY },
-
-          '',
-
-          location.href,
-        );
+      if (restore.current || scrollTimer !== undefined) return;
+      const currentRoute = routeRef.current;
+      // Browsers rate-limit history writes during continuous scrolling.
+      scrollTimer = setTimeout(() => {
+        scrollTimer = undefined;
+        if (!restore.current && routeRef.current === currentRoute && history.state?.marker === 'wl-c1')
+          history.replaceState({ ...history.state, disclosures: activeNav.current.disclosures, scroll: window.scrollY }, '', location.href);
+      }, 250);
     };
 
     window.addEventListener('popstate', pop);
@@ -413,6 +419,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
       window.removeEventListener('hashchange', pop);
 
       window.removeEventListener('scroll', scroll);
+      clearTimeout(scrollTimer);
 
       copyOwner.current.abort();
       clearTimeout(searchTimer.current);
@@ -461,7 +468,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
   }, [route, state.loading, state.page, state.detail, directoryReady]);
 
   const changeDisclosure = (key: string, value: boolean) => {
-    const entry = readNavigation(history.state);
+    const entry = snapshot();
 
     const updated = {
       ...entry,
@@ -469,9 +476,8 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
       disclosures: { ...entry.disclosures, [key]: value },
     };
 
-    history.replaceState(updated, '', location.href);
-
     setNav(updated);
+    history.replaceState(updated, '', location.href);
   };
 
   const chooseTheme = (value: string) => {
