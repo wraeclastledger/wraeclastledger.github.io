@@ -167,6 +167,10 @@ export function ItemName({
   );
 }
 
+function unitPrice(value: number | null) {
+  return value == null ? '—' : number(value, 20) + 'c';
+}
+
 function SetupItems({
   setup,
   costs,
@@ -226,7 +230,7 @@ function SetupItems({
             />{' '}
             · {number(setup.delirium.count_per_map)} / map
             {costs?.delirium && (
-              <> · {money(costs.delirium.price_each_chaos)} each</>
+              <> · {unitPrice(costs.delirium.price_each_chaos)} each</>
             )}
           </strong>
         </div>
@@ -242,7 +246,7 @@ function SetupItems({
               <>
                 {' '}
                 · {number(costs.astrolabe.count)} ×{' '}
-                {money(costs.astrolabe.price_each_chaos)} each
+                {unitPrice(costs.astrolabe.price_each_chaos)} each
               </>
             )}
           </strong>
@@ -610,7 +614,7 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
           <section className="section">
             <h3>Contributed setup</h3>
 
-            <SetupItems setup={run.setup} />
+            <SetupItems setup={run.setup} costs={run.cost_breakdown} />
             {children}
 
             <p className="footnote">
@@ -646,7 +650,7 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
                 {run.cost_breakdown.delirium && (
                   <p>
                     {run.cost_breakdown.delirium.type} Orb:{' '}
-                    {money(run.cost_breakdown.delirium.price_each_chaos)} each ·{' '}
+                    {unitPrice(run.cost_breakdown.delirium.price_each_chaos)} each ·{' '}
                     {run.cost_breakdown.delirium.count_per_map} / map
                   </p>
                 )}
@@ -654,7 +658,7 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
                 {run.cost_breakdown.astrolabe && (
                   <p>
                     {run.cost_breakdown.astrolabe.type}:{' '}
-                    {money(run.cost_breakdown.astrolabe.price_each_chaos)} each
+                    {unitPrice(run.cost_breakdown.astrolabe.price_each_chaos)} each
                     · {run.cost_breakdown.astrolabe.count} used
                   </p>
                 )}

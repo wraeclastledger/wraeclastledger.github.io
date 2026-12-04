@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run setup shows recorded Delirium Orb and Astrolabe quantities and prices.
+
 - Opening an item breakdown after scrolling keeps the other loot tables and contributed runs open.
 
 - Multi-run Covens strategy cards use a single “Map investment · average prices” heading.

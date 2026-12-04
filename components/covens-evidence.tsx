@@ -69,6 +69,9 @@ export function CovensRunSetup({ covens, maps, corrected }: { covens: CovensFiel
           <strong>×{t.paid}{t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</strong>
         </div>)}
       </div>}
+      {covens.orbs?.filter(o=>o.used>0).map(o=><div className="wl-setup-line" key={o.id}>
+        <ItemName name={covensItemName(o.id)} /><strong>{number.format(o.used)} used · {covensPriceLabel(o.price_each)}{o.price_each && ' each'}</strong>
+      </div>)}
       <CovensEnchantRows covens={covens} maps={maps} />
       <OriginatorRow purchase={covens.originator_purchase} mode="run" />
       {covens.ember && !hasItemizedEmbers(covens) && <div className="wl-setup-line"><ItemName name={covensItemName(covens.ember.id)} /><strong>{covensPriceLabel(covens.ember.price_each)}{covens.ember.price_each && ' each'}</strong></div>}

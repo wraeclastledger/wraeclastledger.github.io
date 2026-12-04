@@ -17,7 +17,7 @@ export function covensItemName(id: string) {
 }
 
 export function covensPriceLabel(price: NonNullable<CovensFields['threads']>[number]['price_each']) {
-  return price ? number(price.amount, 2) + (price.unit === 'divine' ? 'd' : 'c') : 'price unknown';
+  return price ? number(price.amount, 20) + (price.unit === 'divine' ? 'd' : 'c') : 'price unknown';
 }
 
 export function atlasChoiceLabel(version: string, nodeId: number, optionId: number | null) {

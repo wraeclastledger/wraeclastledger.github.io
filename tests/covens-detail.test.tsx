@@ -39,6 +39,17 @@ const rendered = (view: React.ReactNode) => {
   host.innerHTML = renderToStaticMarkup(view);
   return host.textContent;
 };
+it('shows the saved quantities and unit prices together in the contributed run', () => {
+  const { r, covens } = single();
+  covens.orbs = [{ id:'deli-fine', used:12, price_each:{unit:'chaos',amount:6} }];
+  covens.threads![0].price_each = {unit:'chaos',amount:0.4958};
+  r.setup.astrolabe='Grasping Astrolabe';
+  r.cost_breakdown!.astrolabe={type:'Grasping Astrolabe',count:3,price_each_chaos:35};
+  const text=rendered(<RunEvidence run={r}><CovensRunSetup covens={covens} maps={6}/></RunEvidence>);
+  expect(text).toContain('12 used · 6c each');
+  expect(text).toContain('0.4958c each');
+  expect(text).toContain('3 × 35c each');
+});
 it('omits empty optional panels and preserves independently recorded Atlas points and Slam regex', () => {
   const { s, e, covens } = single();
   const url = 'https://pathofpathing.com/?v=3.29.0-atlas#AAAA';
