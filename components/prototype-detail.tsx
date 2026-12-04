@@ -1,3 +1,4 @@
+import { pooledSetup } from '../lib/vendor/pooledSetup';
 import {
   recordedDivinePrice,
   displayedMod,
@@ -27,7 +28,7 @@ import {
   type EvidencePage,
 } from '../lib/model';
 import { setupItemName } from '../lib/artwork';
-import { CovensEnchantRows } from './covens-evidence';
+import { CovensEnchantRows, OriginatorRow } from './covens-evidence';
 import { hasItemizedEmbers, covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ObservedDelirium } from './observed-delirium';
 import { SemanticIcon } from './semantic-icon';
@@ -98,6 +99,7 @@ export default function PrototypeDetail({
   const costs = displayedCosts(s, evidence);
   const costRows = historicalCostRows(s, evidence);
   const covens = matchingSingleRun(s, evidence)?.covens;
+  const pooled = pooledSetup(matchingRuns(s, evidence), s.coverage.run_count, s.coverage.map_count);
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
   const deli = setupItemName('delirium', setup.delirium?.type ?? null);
@@ -229,7 +231,7 @@ export default function PrototypeDetail({
       <StrategyHistory key={JSON.stringify([s.id, s.scope, s.revision, s.read_version])} strategy={s} api={api}>
         {renderSummary}
       </StrategyHistory>
-      <Section title="Loot breakdown" meta={price != null ? `Authored Divine price: ${number(price)}c` : 'Authored historical values'}>
+      {s.loot && <Section title="Loot breakdown" meta={price != null ? `Authored Divine price: ${number(price)}c` : 'Authored historical values'}>
         <LootEvidence
           loot={s.loot}
           divinePrice={price}
@@ -238,19 +240,31 @@ export default function PrototypeDetail({
             totalReturn == null ? undefined : money(totalReturn, 'd')
           }
         />
-      </Section>
+      </Section>}
       <Section title="Strategy setup" meta="Authored values">
         <div className="wl-setup-columns">
           <div className="wl-setup-pane">
             <span className="wl-field-label">{s.league === 'Covens' ? 'Map setup' : 'Scarabs and map setup'}</span>
-            {!!covens?.threads?.length && <span className="wl-field-label">Original Thread slot prices</span>}
-            {covens?.threads?.map(slot => {
+            {(['thread', 'enchant'] as const).map(kind => {
+              const items = pooled?.items.filter(row => row.kind === kind);
+              if (!items?.length) return null;
+              return <div key={kind} className={kind === 'thread' ? 'wl-thread-prices' : undefined}>
+                <span className="wl-field-label">{kind === 'thread' ? 'Map-weighted Thread prices' : 'Enchant'}</span>
+                {items.map(row => <div className="wl-setup-line" key={row.key}>
+                  <ItemName name={covensItemName(row.id)} threadFallback={kind === 'thread'}>{row.quantity && ' ' + row.quantity}{row.coverage}</ItemName>
+                  <strong>{row.price == null ? 'Price unknown' : number(row.price, 2) + 'c each'}</strong>
+                </div>)}
+              </div>;
+            })}
+            {!!covens?.threads?.length && <div className="wl-thread-prices">{matchingSingleRun(s, evidence)?.thread_cost_corrected && <span className="wl-field-label">Original Thread slot prices</span>}
+            {covens.threads.map(slot => {
               return <div className="wl-setup-line" key={slot.slot}>
                 <ItemName name={covensItemName(slot.id)} threadFallback> ×{slot.paid}{slot.granted > 0 && ` · ${slot.granted} granted`}</ItemName>
                 <strong>{slot.paused ? 'Paused' : slot.paid === 0 ? '0c/map' : slot.price_each
                   ? `${covensPriceLabel(slot.price_each)} each` : 'Price unknown'}</strong>
               </div>;
             })}
+            </div>}
             {covens && <CovensEnchantRows covens={covens} maps={s.coverage.map_count} />}
             {covens?.ember && !hasItemizedEmbers(covens) && (
               <div className="wl-setup-line">
@@ -297,12 +311,14 @@ export default function PrototypeDetail({
               </div>
             )}
             </div>}
-            {!setup.scarabs.length && !chisel && !astro && !deli && !covens?.threads?.length && !covens?.ember && !covens?.enchants?.length && !covens?.deified_maps && (
+            {(pooled?.purchase || covens?.originator_purchase?.bought) ? <div>
+              <span className="wl-field-label">Map crafting</span>
+              <OriginatorRow purchase={pooled?.purchase ?? covens?.originator_purchase} mode="setup" coverage={pooled?.purchaseCoverage} />
+            </div> : null}
+            {!pooled?.items.length && !pooled?.purchase && !covens?.originator_purchase?.bought && !setup.scarabs.length && !chisel && !astro && !deli && !covens?.threads?.length && !covens?.ember && !covens?.enchants?.length && !covens?.deified_maps && (
               <p className="wl-note">{s.league === 'Covens' && (s.coverage.run_count ?? 0) > 1 ? 'See the available item setup for each run below.' : 'No item setup recorded.'}</p>
             )}
-            {setup.chisel?.toLowerCase() === 'none' && (
-              <p className="wl-item-metadata">No chisel</p>
-            )}
+
           </div>
           <div className="wl-setup-pane">
             <span className="wl-field-label">Cost breakdown / map</span>

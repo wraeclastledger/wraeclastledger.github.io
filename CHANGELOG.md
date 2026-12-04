@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Multi-run Covens strategies show Thread quantities and map-weighted unit prices. Each run shows its investment and cost per map. Encounter counts show how many maps had records. Empty encounter and loot sections are hidden.
+
+- New Covens shares show how many Originator’s Exalted Orbs were bought, their unit price and their cost per map. Run evidence shows the total paid.
+
 - Select Edited or Corrected on the update line below the author to see dated title, tag, note and run-cost changes on a current strategy. Hover over Corrected or focus it with the keyboard for a preview of the latest cost change.
 
 - Loot rows show artwork for cluster jewels with passive counts and item levels, Refracting Fog, Originator’s Exalted Orb and other Covens currencies.

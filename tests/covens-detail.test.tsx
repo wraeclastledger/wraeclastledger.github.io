@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CovensEvidence, CovensRunSetup } from '../components/covens-evidence';
+import { RunEvidence } from '../components/strategy-detail';
 import PrototypeDetail from '../components/prototype-detail';
 import catalogue from '../lib/vendor/covens-catalogue.json';
 import { atlasChoiceLabel, covensItemName } from '../lib/covens-labels';
@@ -38,6 +39,40 @@ const rendered = (view: React.ReactNode) => {
   host.innerHTML = renderToStaticMarkup(view);
   return host.textContent;
 };
+it('shows the purchase once per run and divides its booked cost across the entire strategy', () => {
+  const { s, e, r, covens } = single();
+  s.coverage.map_count = r.observed.map_count = 80;
+  covens.threads = []; covens.ember = null;
+  covens.originator_purchase = { bought: 100, total_paid_chaos: 2000 };
+  r.economics.total_invest_chaos = 2400;
+  r.cost_split = { map_and_rolling_chaos: 2400, threads_after_savings_chaos: 0 };
+  s.economics.all_in_cost_per_map_chaos = 30;
+  const setup = () => rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />);
+  expect(setup()).toContain('100 bought · 20c each');
+  expect(rendered(<CovensRunSetup covens={covens} maps={80} />)).toContain('100 bought · 2,000c paid');
+  const receipt = rendered(<RunEvidence run={r} />);
+  expect(receipt).toContain('Base map + other rolling costs400c');
+  expect(receipt).toContain("Originator's Exalted Orbs2,000c");
+  expect(historicalCostRows(s, e)).toContainEqual({ name: "Originator's Exalted Orbs", value: 25 });
+  const second = structuredClone(r);
+  second.ordinal = 2; second.observed.map_count = 40; second.economics.total_invest_chaos = 200;
+  second.cost_split!.map_and_rolling_chaos = 200;
+  second.covens!.originator_purchase = { bought: 0, total_paid_chaos: 0 };
+  e.runs.push(second); s.coverage.run_count = 2; s.coverage.map_count = 120;
+  s.economics.all_in_cost_per_map_chaos = 2600 / 120;
+  expect(historicalCostRows(s, e)).toContainEqual({ name: "Originator's Exalted Orbs", value: 2000 / 120 });
+  expect(setup()).toContain('100 bought · 20c each · 1 of 2 runs');
+  expect(receipt).not.toContain('c this run');
+  expect(receipt).toContain('Net profit · ');
+  expect(receipt).toContain('Map type');
+  expect(receipt).toContain('Minutes');
+  expect(receipt).not.toContain('Reported time');
+  expect(receipt).toContain('Contribution date is the server acceptance date in UTC, not the date this run was played.');
+  delete second.covens!.originator_purchase;
+  expect(historicalCostRows(s, e).some(row => row.name === "Originator's Exalted Orbs")).toBe(false);
+  covens.originator_purchase.total_paid_chaos = null;
+  expect(rendered(<CovensRunSetup covens={covens} maps={80} />)).toContain('100 bought · Unit price unrecorded');
+});
 it('renders paired observations or their separate legacy totals, preserving bands and missing evidence', () => {
   const { covens, e } = single();
   const text = () => rendered(<CovensEvidence runs={e.runs} />);
@@ -93,7 +128,11 @@ it('shows the same fractional Thread unit price in setup and run evidence', () =
   covens.threads![0].price_each = { amount: 0.35, unit: 'chaos' };
   expect(rendered(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />))
     .toContain('Bestiary Thread ×1 · 2 granted0.35c each');
-  expect(rendered(<CovensRunSetup covens={covens} maps={s.coverage.map_count} />)).toContain('Bestiary Thread ×1 · 2 granted · 0.35c each');
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<CovensRunSetup covens={covens} maps={s.coverage.map_count} />);
+  const slot = host.querySelector('.wl-thread-prices .wl-setup-line')!;
+  expect(slot.querySelector('.item-name')?.textContent?.trim()).toBe('Bestiary Thread');
+  expect(slot.querySelector('strong')?.textContent).toBe('×1 · 2 granted · 0.35c each');
 });
 it('keeps the official enchant artwork in strategy and run rows with partial coverage', () => {
   const { s, e, covens } = single();
@@ -187,12 +226,12 @@ it('groups confirmed map modifiers with their denominator and discloses unreadab
   host.innerHTML = renderToStaticMarkup(<CovensEvidence runs={e.runs} />);
   const group = host.querySelector('section[aria-label="Confirmed encounters"]');
   expect(group?.querySelector('li')?.textContent).toBe('Delirium · 2/5 maps');
-  expect(host.textContent).toContain('Encounter data unavailable for 1 map.');
+  expect(host.textContent).toContain('Encounters recorded on 5 of 6 maps.');
   expect(host.textContent).not.toContain('Atlas Drops');
   covens.encounters.confirmed.delirium = 0;
   host.innerHTML = renderToStaticMarkup(<CovensEvidence runs={e.runs} />);
   expect(host.textContent).not.toContain('Confirmed encounters');
-  expect(host.textContent).toContain('Encounter data unavailable for 1 map.');
+  expect(host.textContent).not.toContain('Encounters recorded on');
 });
 it('keeps the quoted Thread amount separate when the recorded all-in reflects savings', () => {
   const { s, e, covens } = single();

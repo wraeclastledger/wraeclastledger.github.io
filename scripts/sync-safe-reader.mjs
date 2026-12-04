@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (!process.argv[2]) throw Error('Pass the desktop source checkout.');
 const client = path.resolve(process.argv[2]);
+if (process.argv[3] === '--purchase-only') {
+  fs.copyFileSync(path.join(client, 'src/shared/originatorPurchase.ts'), path.join(site, 'lib/vendor/originatorPurchase.ts'));
+  fs.copyFileSync(path.join(client, 'src/shared/pooledSetup.ts'), path.join(site, 'lib/vendor/pooledSetup.ts'));
+  process.exit(0);
+}
 const require = createRequire(path.join(client, 'package.json'));
 const { build } = require('esbuild'), ts = require('typescript');
 const entry = 'src/shared/safeStrategy.ts';

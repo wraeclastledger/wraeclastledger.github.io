@@ -49,7 +49,7 @@ export function safeDetail(value: unknown, id: string, snapshot: string | null =
 }
 export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePage {
   const methods: Array<number | undefined> = [];
-  const extensions: Pick<EvidenceRun, 'covens' | 'cost_split'>[] = [];
+  const extensions: Pick<EvidenceRun, 'covens' | 'cost_split' | 'thread_cost_corrected'>[] = [];
   if (value && typeof value === 'object' && 'runs' in value && Array.isArray(value.runs)) {
     if (value.runs.length > 100) throw Error('Invalid evidence page size');
     value = { ...value, runs: value.runs.map((raw: unknown) => {
@@ -59,11 +59,11 @@ export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePa
         extensions.push({});
         return entry;
       }
-      const { covens, cost_split, ...run } = entry as { covens: unknown; cost_split?: unknown };
+      const { covens, cost_split, thread_cost_corrected, booked_item_costs, ...run } = entry as { covens: unknown; cost_split?: unknown; thread_cost_corrected?: unknown; booked_item_costs?: unknown };
       const observed = 'observed' in run ? run.observed : null;
       const maps = observed && typeof observed === 'object' && 'map_count' in observed ? observed.map_count : null;
       if (covens !== null && !validCovens(covens, maps)) throw Error('Invalid Covens observations');
-      const extension: Pick<EvidenceRun, 'covens' | 'cost_split'> = { covens: covens as CovensFields | null };
+      const extension: Pick<EvidenceRun, 'covens' | 'cost_split' | 'thread_cost_corrected'> = { covens: covens as CovensFields | null };
       if (Object.hasOwn(entry, 'cost_split')) {
         if (detail.league !== 'Covens' || !covens || !cost_split || typeof cost_split !== 'object' ||
             Object.keys(cost_split).length !== 2 || !('map_and_rolling_chaos' in cost_split) ||
@@ -72,6 +72,18 @@ export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePa
         if (typeof base !== 'number' || typeof threads !== 'number' || base < 0 || threads < 0 ||
             !Number.isFinite(base + threads)) throw Error('Invalid saved cost amounts');
         extension.cost_split = { map_and_rolling_chaos: base, threads_after_savings_chaos: threads };
+      }
+      if (Object.hasOwn(entry, 'thread_cost_corrected')) {
+        if (thread_cost_corrected !== true || !extension.cost_split) throw Error('Invalid Thread correction');
+        extension.thread_cost_corrected = true;
+      }
+      if (Object.hasOwn(entry, 'booked_item_costs')) {
+        const keys = ['chisel_chaos', 'delirium_orb_chaos', 'astrolabe_chaos'];
+        if (!extension.cost_split || !booked_item_costs || typeof booked_item_costs !== 'object' ||
+          Object.keys(booked_item_costs).length !== keys.length ||
+          !keys.every(key => Object.hasOwn(booked_item_costs, key)) ||
+          Object.values(booked_item_costs).some(v => typeof v !== 'number' || !Number.isFinite(v) || v < 0))
+          throw Error('Invalid booked item costs');
       }
       extensions.push(extension);
       return run;

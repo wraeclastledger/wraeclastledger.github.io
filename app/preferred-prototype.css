@@ -569,6 +569,20 @@
   border-bottom: 1px solid light-dark(#e5e7ea, #2c3137);
   font-size: 11px;
 }
+#wl-pages-review .wl-run-thread {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+#wl-pages-review .run .wl-setup-line > strong {
+  text-align: end;
+}
+#wl-pages-review .wl-thread-prices {
+  border-bottom: 1px solid light-dark(#e5e7ea, #2c3137);
+  margin-bottom: 5px;
+}
 #wl-pages-review .wl-setup-line.setup-scarabs-end {
   border-bottom: 0;
 }
@@ -2012,4 +2026,9 @@
 #wl-pages-review .wl-section-meta,
 #wl-pages-review .wl-metric-label {
   color: var(--muted);
+}
+
+#wl-pages-review .run-body > .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
 }

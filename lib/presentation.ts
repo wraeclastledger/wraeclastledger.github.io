@@ -1,3 +1,4 @@
+import { originatorCostPerMap } from './vendor/originatorPurchase';
 import type { EvidencePage, EvidenceRun, StrategyDetail } from './model';
 import { setupItemName } from './artwork';
 import { hasItemizedEmbers, covensItemName } from './covens-labels';
@@ -126,9 +127,10 @@ export function displayedDelirium(
     : null;
 }
 
+
 type CostRow = { name: string; value: number | null; estimated?: boolean };
 
-function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[] {
+export function covensCostRows(strategy: { coverage: { map_count: number | null }; economics: { all_in_cost_per_map_chaos: number | null }; setup: Pick<StrategyDetail['setup'], 'atlas'> }, runs: EvidenceRun[]): CostRow[] {
   const base = { sum: 0, maps: 0, runs: 0, reconstructed: false };
   const threads = { ...base };
   const chisels = { ...base, names: new Set<string>() };
@@ -202,7 +204,14 @@ function covensCostRows(strategy: StrategyDetail, runs: EvidenceRun[]): CostRow[
     }
     return { name, value: bucket.sum / bucket.maps, ...(bucket.reconstructed ? { estimated: true } : {}) };
   }
-  const rows = [row('Base map + rolling costs', base)];
+  const orb = originatorCostPerMap(runs, strategy.coverage.map_count);
+  const baseRow = row('Base map + rolling costs', base);
+  const rows: CostRow[] = [baseRow];
+  if (orb !== null && baseRow.value !== null) {
+    baseRow.name = 'Base map + other rolling costs';
+    baseRow.value -= orb;
+    rows.push({ name: "Originator's Exalted Orbs", value: orb });
+  }
   const threadRow = row('Threads', threads);
   const usedThreads = runs.some(run => run.covens?.threads?.some(slot => !slot.paused && (slot.paid > 0 || slot.granted > 0)));
   if (usedThreads || threadRow.value !== 0) rows.push(threadRow);

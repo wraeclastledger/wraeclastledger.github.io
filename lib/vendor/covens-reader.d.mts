@@ -8,6 +8,7 @@ export interface CovensFields {
   more_threads: Samples;
   map_stats?: Record<'rarity' | 'pack' | 'currency' | 'more_maps' | 'div_cards', Samples>;
   completion_objectives?: number;
+  originator_purchase?: { bought: number; total_paid_chaos: number | null }
   deified_maps?: number;
   primary_enchant?: 'divine-vessel' | 'royal-visage' | 'none' | null;
   ember_used?: number;

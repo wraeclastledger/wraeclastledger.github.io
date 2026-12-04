@@ -138,6 +138,7 @@ export interface StrategyDetail extends Omit<
   loot: Loot | null;
 }
 export interface EvidenceRun {
+  thread_cost_corrected?: true;
   cost_split?: { map_and_rolling_chaos: number; threads_after_savings_chaos: number };
   covens?: import('./vendor/covens-reader.mjs').CovensFields | null;
   schema_version: 1 | 2;

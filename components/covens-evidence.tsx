@@ -1,3 +1,4 @@
+import { originatorPurchaseLabel } from '../lib/vendor/originatorPurchase';
 import type { EvidenceRun } from '../lib/model';
 import { summarizeCovens } from '../lib/covens-summary';
 import { hasItemizedEmbers, covensItemName, covensPriceLabel } from '../lib/covens-labels';
@@ -27,14 +28,17 @@ export function CovensEvidence({ runs }: { runs: EvidenceRun[] }) {
   if (!summary) return null;
   const counts = Object.entries(summary.confirmed).filter(([,count]) => count > 0);
   const maps = (n: number) => `${number.format(n)} ${n === 1 ? 'map' : 'maps'}`;
+  const delirium = runs.length === 1 ? runs[0].covens?.delirium : null;
+  const showDelirium = delirium && (delirium.levels.length || delirium.rewards.length || delirium.pairs?.length);
+  if (!counts.length && !summary.orbRows.length && !showDelirium) return null;
   return <section className="section">
     <h2>Covens map evidence</h2>
     {counts.length > 0 && <section aria-label="Confirmed encounters">
       <h3>Confirmed encounters</h3>
       <ul>{counts.map(([id,count]) => <li key={id}>{id[0].toUpperCase() + id.slice(1)} · {count}/{maps(summary.readable)}</li>)}</ul>
     </section>}
-    {summary.unknown > 0 && <p>Encounter data unavailable for {maps(summary.unknown)}.</p>}
-    {summary.unknownMapTotals > 0 && <p>Encounter map count unavailable for {summary.unknownMapTotals} {summary.unknownMapTotals === 1 ? 'run' : 'runs'}.</p>}
+    {counts.length > 0 && summary.unknown > 0 && !summary.unknownMapTotals && <p>Encounters recorded on {number.format(summary.readable)} of {maps(summary.readable + summary.unknown)}.</p>}
+    {counts.length > 0 && summary.unknownMapTotals > 0 && <p>Encounter map count unavailable for {summary.unknownMapTotals} {summary.unknownMapTotals === 1 ? 'run' : 'runs'}.</p>}
     {summary.orbRows.length > 0 && <section aria-label="Delirium Orbs">
       <h3>Delirium Orbs</h3>
       {summary.orbRows.length > 0 && <ul>{summary.orbRows.map(row =>
@@ -42,7 +46,7 @@ export function CovensEvidence({ runs }: { runs: EvidenceRun[] }) {
       )}</ul>}
       {(summary.orbRows.length > 1 || (summary.knownOrbSpend > 0 && summary.unknownOrbRuns > 0 && !summary.orbRows[0].missingPrice)) && <p>Total · {spendLabel(summary.knownOrbSpend, summary.unknownOrbRuns > 0)}</p>}
     </section>}
-    {runs.length === 1 && runs[0].covens?.delirium && <Delirium data={runs[0].covens.delirium} />}
+    {Boolean(showDelirium) && delirium && <Delirium data={delirium} />}
   </section>;
 }
 export function CovensEnchantRows({ covens, maps }: { covens: CovensFields; maps: number | null }) {
@@ -52,12 +56,21 @@ export function CovensEnchantRows({ covens, maps }: { covens: CovensFields; maps
     <strong>{covensPriceLabel(row.price_each)}{row.price_each && ' each'}</strong>
   </div>)}</>;
 }
-export function CovensRunSetup({ covens, maps }: { covens: CovensFields; maps: number | null }) {
+export function OriginatorRow({ purchase, mode, coverage }: { purchase: CovensFields['originator_purchase']; mode: 'setup' | 'run'; coverage?: string }) {
+  if (!purchase?.bought) return null;
+  return <div className="wl-setup-line"><ItemName name="Originator's Exalted Orb" /><strong>{originatorPurchaseLabel(purchase, mode)}{coverage}</strong></div>;
+}
+export function CovensRunSetup({ covens, maps, corrected }: { covens: CovensFields; maps: number | null; corrected?: boolean }) {
   return <>
-      {!!covens.threads?.length && <strong>Original Thread slot prices</strong>}
-      {covens.threads?.map(t => <p key={t.slot}>Slot {t.slot} · <ItemName name={covensItemName(t.id)} threadFallback /> ×{t.paid}
-        {t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</p>)}
+      {!!covens.threads?.length && <div className="wl-thread-prices">
+        {corrected && <span className="wl-field-label">Original Thread slot prices</span>}
+        {covens.threads.map(t => <div className="wl-setup-line" key={t.slot}>
+          <ItemName name={covensItemName(t.id)} threadFallback />
+          <strong>×{t.paid}{t.granted > 0 && ` · ${t.granted} granted`} · {covensPriceLabel(t.price_each)}{t.price_each && ' each'}{t.paused && ' · paused'}</strong>
+        </div>)}
+      </div>}
       <CovensEnchantRows covens={covens} maps={maps} />
-      {covens.ember && !hasItemizedEmbers(covens) && <p>Ember · <ItemName name={covensItemName(covens.ember.id)} /> · {covensPriceLabel(covens.ember.price_each)}</p>}
+      <OriginatorRow purchase={covens.originator_purchase} mode="run" />
+      {covens.ember && !hasItemizedEmbers(covens) && <div className="wl-setup-line"><ItemName name={covensItemName(covens.ember.id)} /><strong>{covensPriceLabel(covens.ember.price_each)}{covens.ember.price_each && ' each'}</strong></div>}
   </>;
 }

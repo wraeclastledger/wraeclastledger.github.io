@@ -139,7 +139,7 @@ function setupVersionNote(detail: StrategyDetail, evidence: EvidencePage | null)
   const updatedChoices = atlas?.version === '3.30.0-atlas' &&
     atlas.choices.some(({ node }) => node === 27261 || node === 53484);
   if (atlasUrl?.startsWith('https://atlas.wraeclastledger.com/') || updatedChoices)
-    return 'Requires a desktop release with Ledger Atlas support. WraeclastLedger 1.0.100 cannot import this setup.';
+    return 'Requires WraeclastLedger 1.0.101 or later.';
   return `Requires WraeclastLedger ${setup?.covens ? '1.0.100' : SETUP_CODE_MIN_APP_VERSION} or later.`;
 }
 
@@ -1303,7 +1303,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                   copyBusy={copyBusy}
                 />
 
-                {state.detail.league === 'Covens' && state.detail.coverage.run_count === 1 && state.evidence && <CovensEvidence runs={state.evidence.runs} />}
+                {state.detail.league === 'Covens' && !state.evidence?.next_cursor && state.evidence?.runs.length === state.detail.coverage.run_count && state.evidence && <CovensEvidence runs={state.evidence.runs} />}
                 {state.evidenceError && (
                   <ErrorNotice error={state.evidenceError} retry={reload} />
                 )}
@@ -1323,7 +1323,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                     {state.evidence?.runs.map((run) => (
                       <RunEvidence key={run.ordinal} run={run}>
                         {state.detail!.league === 'Covens' && run.covens && <>
-                          <CovensRunSetup covens={run.covens} maps={run.observed.map_count} />
+                          <CovensRunSetup corrected={run.thread_cost_corrected} covens={run.covens} maps={run.observed.map_count} />
                           <CovensEvidence runs={[run]} />
                         </>}
                       </RunEvidence>

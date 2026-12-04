@@ -1,3 +1,4 @@
+import { covensCostRows } from '../lib/presentation';
 import {
   artwork,
   lootArtwork,
@@ -176,7 +177,7 @@ function SetupItems({
   return (
     <>
       <div className="setup-line">
-        <span>Map setup</span>
+        <span>Map type</span>
 
         <strong>{setup.map_type || 'Not recorded'}</strong>
       </div>
@@ -207,24 +208,13 @@ function SetupItems({
         );
       })}
 
-      {!setup.scarabs.length && (
-        <p className="muted">No scarab setup recorded.</p>
-      )}
       <div className="setup-additional-items">
-      <div className="setup-line">
-        <span>Chisel</span>
+      {setupItemName('chisel', setup.chisel) && <div className="setup-line">
+        <ItemName name={setupItemName('chisel', setup.chisel)!} />
+        {costs?.chisel && <strong>{money(costs.chisel.price_each_chaos)} each</strong>}
+      </div>}
 
-        <strong>
-          {setupItemName('chisel', setup.chisel) ? (
-            <ItemName name={setupItemName('chisel', setup.chisel)!} />
-          ) : (
-            label(setup.chisel)
-          )}
-        </strong>
-        {costs?.chisel && <span>{money(costs.chisel.price_each_chaos)}</span>}
-      </div>
-
-      {setup.delirium && (
+      {setup.delirium?.type && setup.delirium.count_per_map != null && setup.delirium.count_per_map > 0 && (
         <div className="setup-line">
           <span>Configured Delirium Orbs</span>
 
@@ -350,12 +340,7 @@ export function LootEvidence({
     'Unique Jewels': Diamond,
   };
 
-  if (!loot)
-    return (
-      <p className="muted">
-        No complete structured loot evidence is available.
-      </p>
-    );
+  if (!loot) return null;
 
   return (
     <div className="loot">
@@ -573,6 +558,10 @@ export function LootEvidence({
 
 export function RunEvidence({ run, children }: { run: EvidenceRun; children?: React.ReactNode }) {
   const e = run.economics;
+  const maps = run.observed.map_count;
+  const allIn = maps && e.total_invest_chaos !== null ? e.total_invest_chaos / maps : null;
+  const rows = run.covens && maps ? covensCostRows({ coverage: { map_count: maps },
+    economics: { all_in_cost_per_map_chaos: allIn }, setup: run.setup }, [run]) : null;
 
   const [expanded, setExpanded] = useDisclosure(`run-${run.ordinal}`);
 
@@ -591,14 +580,13 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
         Run {run.ordinal}
         <span>Contributed {run.contributed_on || 'date unavailable'}</span>
         <strong className={signedClass(e.net_profit_chaos)}>
-          {money(e.net_profit_chaos)}
+          Net profit · {money(e.net_profit_chaos)}
         </strong>
       </summary>
 
       <div className="run-body">
         <p className="footnote">
-          Contribution date is the server acceptance date in UTC, not the date
-          this run was played.
+          Contribution date is the server acceptance date in UTC, not the date this run was played.
         </p>
 
         <div className="stats">
@@ -615,6 +603,7 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
           />
 
           <Stat title="Divine snapshot" value={money(e.divine_price_chaos)} />
+          <Stat title="Minutes" value={number(run.timing.reported_minutes)} />
         </div>
 
         <div className="detail-grid">
@@ -631,13 +620,10 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
           </section>
 
           <section className="section">
-            <h3>Authored prices</h3>
-
-            {run.cost_split && <div>
-              <p>Base map + rolling costs · {money(run.cost_split.map_and_rolling_chaos)} this run</p>
-              <p>Threads · {money(run.cost_split.threads_after_savings_chaos)} this run</p>
-            </div>}
-            {run.cost_breakdown ? (
+            <h3>{rows ? 'Run costs' : 'Authored prices'}</h3>
+            {rows?.map(row => <div className="wl-setup-line" key={row.name}><span>{row.name}</span>
+              <strong>{row.estimated && '≈'}{money(row.value === null ? null : row.value * maps!)}</strong></div>)}
+            {!rows && (run.cost_breakdown ? (
               <>
                 {run.cost_breakdown.chisel && (
                   <div className="setup-line">
@@ -678,11 +664,11 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
                 Exact component prices were not recorded. They cannot be
                 reconstructed from the total.
               </p>
-            )}
+            ))}
 
-            <p>Recurring cost / map: {money(e.recurring_cost_per_map_chaos)}</p>
+            <div className="wl-setup-line"><span>Investment</span><strong>{money(e.total_invest_chaos)}</strong></div>
+            <div className="wl-setup-line"><span>All-in / map</span><strong>{allIn == null ? '—' : number(allIn, 2) + 'c'}</strong></div>
 
-            <p>Reported time: {number(run.timing.reported_minutes)} minutes</p>
           </section>
         </div>
 
