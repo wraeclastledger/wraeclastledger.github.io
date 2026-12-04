@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Strategy cards hide empty notes, regex, map setup and Atlas panels. Recorded Atlas points remain visible without a link.
+
 - Multi-run Covens strategies show Thread quantities and map-weighted unit prices. Each run shows its investment and cost per map. Encounter counts show how many maps had records. Empty encounter and loot sections are hidden.
 
 - New Covens shares show how many Originator’s Exalted Orbs were bought, their unit price and their cost per map. Run evidence shows the total paid.

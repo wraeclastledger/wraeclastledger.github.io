@@ -39,6 +39,42 @@ const rendered = (view: React.ReactNode) => {
   host.innerHTML = renderToStaticMarkup(view);
   return host.textContent;
 };
+it('omits empty optional panels and preserves independently recorded Atlas points and Slam regex', () => {
+  const { s, e, covens } = single();
+  const url = 'https://pathofpathing.com/?v=3.29.0-atlas#AAAA';
+  covens.threads = [];
+  covens.ember = null;
+  s.notes = '  ';
+  s.setup.atlas = { url: null, points: null, points_max: null };
+  s.setup.run_regex = ' ';
+  s.setup.slam_regex = null;
+  const host = document.createElement('div');
+  const render = () => {
+    host.innerHTML = renderToStaticMarkup(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />);
+  };
+  render();
+  expect(host.querySelectorAll('.wl-setup-pane')).toHaveLength(2);
+  expect(host.querySelector('.wl-atlas-row')).toBeNull();
+  expect(host.textContent).not.toContain('Author notes');
+  expect(host.textContent).not.toContain('Map regex');
+
+  s.setup.atlas.points = 0;
+  s.setup.atlas.points_max = 150;
+  s.setup.slam_regex = '!reflect';
+  s.notes = 'Keep this note.';
+  render();
+  expect(host.querySelector('.wl-atlas-row')?.textContent).toContain('0 / 150 points');
+  expect(host.querySelector('.wl-atlas-button')).toBeNull();
+  expect(host.querySelectorAll('.wl-regex')).toHaveLength(1);
+  expect(host.querySelector('.wl-regex code')?.textContent).toBe('!reflect');
+  expect(host.querySelector('[aria-label="Copy Slam regex"]')).not.toBeNull();
+  expect(host.textContent).toContain('Keep this note.');
+
+  s.setup.atlas = { url, points: null, points_max: null };
+  render();
+  expect(host.querySelector('.wl-atlas-button')?.getAttribute('href')).toBe(url);
+  expect(host.querySelector('.wl-atlas-points')).toBeNull();
+});
 it('shows the purchase once per run and divides its booked cost across the entire strategy', () => {
   const { s, e, r, covens } = single();
   s.coverage.map_count = r.observed.map_count = 80;

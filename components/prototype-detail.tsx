@@ -99,10 +99,23 @@ export default function PrototypeDetail({
   const costs = displayedCosts(s, evidence);
   const costRows = historicalCostRows(s, evidence);
   const covens = matchingSingleRun(s, evidence)?.covens;
-  const pooled = pooledSetup(matchingRuns(s, evidence), s.coverage.run_count, s.coverage.map_count);
+  const runs = matchingRuns(s, evidence);
+  const pooled = pooledSetup(runs, s.coverage.run_count, s.coverage.map_count);
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
   const deli = setupItemName('delirium', setup.delirium?.type ?? null);
+  const hasItems = Boolean(pooled?.items.length || pooled?.purchase || covens?.originator_purchase?.bought ||
+    setup.scarabs.length || chisel || astro || deli || covens?.threads?.length || covens?.ember ||
+    covens?.enchants?.length || covens?.deified_maps);
+  const itemsByRun = !hasItems && s.league === 'Covens' && (s.coverage.run_count ?? 0) > 1 &&
+    runs?.some(run => run.covens?.threads?.length || run.covens?.ember ||
+      run.covens?.enchants?.length || run.covens?.deified_maps || run.covens?.originator_purchase?.bought ||
+      run.setup.scarabs.length || setupItemName('chisel', run.setup.chisel) || run.setup.delirium?.count_per_map ||
+      setupItemName('astrolabe', run.setup.astrolabe));
+  const atlasUrl = a?.url && isSafeStrategyAtlasUrl(a.url) ? a.url : null;
+  const hasAtlasPoints = a?.points != null || a?.points_max != null;
+  const regexRows = [['Run', setup.run_regex], ['Slam', setup.slam_regex]]
+    .filter((row): row is [string, string] => Boolean(row[1]?.trim()));
   const renderSummary = (marker: ReactNode) => (
     <>
       <header className="wl-hero">
@@ -178,11 +191,8 @@ export default function PrototypeDetail({
             <strong>
               R{number(setup.game_data.revision, 0)} ·{' '}
               {setup.game_data.patch_version || 'Unrecorded'}
-            </strong>{' '}
-            · Atlas{' '}
-            <strong>
-              {number(a?.points, 0)} / {number(a?.points_max, 0)}
             </strong>
+            {hasAtlasPoints && <> · Atlas <strong>{number(a?.points, 0)} / {number(a?.points_max, 0)}</strong></>}
           </div>
           <div className="wl-run-summary-line">
             Author mult.{' '}
@@ -243,7 +253,7 @@ export default function PrototypeDetail({
       </Section>}
       <Section title="Strategy setup" meta="Authored values">
         <div className="wl-setup-columns">
-          <div className="wl-setup-pane">
+          {(hasItems || itemsByRun) && <div className="wl-setup-pane">
             <span className="wl-field-label">{s.league === 'Covens' ? 'Map setup' : 'Scarabs and map setup'}</span>
             {(['thread', 'enchant'] as const).map(kind => {
               const items = pooled?.items.filter(row => row.kind === kind);
@@ -315,11 +325,8 @@ export default function PrototypeDetail({
               <span className="wl-field-label">Map crafting</span>
               <OriginatorRow purchase={pooled?.purchase ?? covens?.originator_purchase} mode="setup" coverage={pooled?.purchaseCoverage} />
             </div> : null}
-            {!pooled?.items.length && !pooled?.purchase && !covens?.originator_purchase?.bought && !setup.scarabs.length && !chisel && !astro && !deli && !covens?.threads?.length && !covens?.ember && !covens?.enchants?.length && !covens?.deified_maps && (
-              <p className="wl-note">{s.league === 'Covens' && (s.coverage.run_count ?? 0) > 1 ? 'See the available item setup for each run below.' : 'No item setup recorded.'}</p>
-            )}
-
-          </div>
+            {itemsByRun && <p className="wl-note">See the available item setup for each run below.</p>}
+          </div>}
           <div className="wl-setup-pane">
             <span className="wl-field-label">Cost breakdown / map</span>
             {costRows.length ? (
@@ -358,59 +365,49 @@ export default function PrototypeDetail({
                 </div>
               ))}
             </div>
-            <div className="wl-atlas-row">
+            {(atlasUrl || hasAtlasPoints) && <div className="wl-atlas-row">
               <span className="wl-atlas-summary">
                 <AtlasTreeIcon className="wl-atlas-icon" />
                 <span className="wl-atlas-copy">
                   <span className="wl-atlas-label">Atlas tree</span>
-                  <span className="wl-atlas-points">
+                  {hasAtlasPoints && <span className="wl-atlas-points">
                     {number(a?.points, 0)} / {number(a?.points_max, 0)} points
-                  </span>
+                  </span>}
                 </span>
               </span>
-              {a?.url && isSafeStrategyAtlasUrl(a.url) && (
+              {atlasUrl && (
                 <a
                   className="wl-action wl-atlas-button"
-                  href={a.url}
+                  href={atlasUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   Open Atlas Tree <ExternalLink size={13} />
                 </a>
               )}
-            </div>
-            {!(a?.url && isSafeStrategyAtlasUrl(a.url)) && (
-              <p className="footnote">No supported Atlas Tree link recorded.</p>
-            )}
+            </div>}
           </div>
         </div>
       </Section>
-      <Section title="Map regex">
-        {[
-          ['Run', setup.run_regex],
-          ['Slam', setup.slam_regex],
-        ]
-          .filter(([name, text]) => name === 'Run' || !!text)
-          .map(([name, text]) => (
-            <div className="wl-regex" key={name}>
-              <span className="wl-regex-label">{name}</span>
-              <code>{text || 'Not recorded'}</code>
-              {text && (
-                <button
-                  className="wl-icon-action"
-                  aria-label={`Copy ${name} regex`}
-                  disabled={copyBusy}
-                  onClick={() => onCopy(text)}
-                >
-                  <Copy size={14} />
-                </button>
-              )}
-            </div>
-          ))}
-      </Section>
-      <Section title="Author notes">
-        <p className="wl-note">{s.notes || 'No notes were recorded.'}</p>
-      </Section>
+      {regexRows.length > 0 && <Section title="Map regex">
+        {regexRows.map(([name, text]) => (
+          <div className="wl-regex" key={name}>
+            <span className="wl-regex-label">{name}</span>
+            <code>{text}</code>
+            <button
+              className="wl-icon-action"
+              aria-label={`Copy ${name} regex`}
+              disabled={copyBusy}
+              onClick={() => onCopy(text)}
+            >
+              <Copy size={14} />
+            </button>
+          </div>
+        ))}
+      </Section>}
+      {s.notes?.trim() && <Section title="Author notes">
+        <p className="wl-note">{s.notes}</p>
+      </Section>}
     </>
   );
 }
