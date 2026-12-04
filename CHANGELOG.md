@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Beyond and Sentinel tooltips show counts for recorded rolls and identify partial roll coverage.
+
 - Covens cards show confirmed encounter counts in Map averages, with a line for the share of recorded maps. Map averages uses the labels Maps and Threads.
 
 - Run setup shows recorded Delirium Orb and Astrolabe quantities and prices.

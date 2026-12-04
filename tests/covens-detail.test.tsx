@@ -48,6 +48,11 @@ it('shows one count per encounter family against readable maps on the matching m
   const bars = [...host.querySelectorAll<HTMLProgressElement>('.wl-requirements progress')];
   expect(bars.map(bar => [bar.value, bar.max])).toEqual([[3, 5], [2, 5]]);
   expect(bars[0].parentElement?.getAttribute('aria-label')).toBe('Sentinel confirmed on 3 of 5 maps (60.0%).');
+  expect(host.querySelector('.wl-encounter-rolls')).toBeNull();
+  covens.encounters.rolls = { sentinel: { covered: 2, counts: { apex: 2, pandemonium: 1, stalker: 0 } } };
+  render();
+  expect(host.querySelector('.wl-encounter-rolls tbody')?.textContent).toBe('Pandemonium1Apex2Stalker0');
+  expect(host.textContent).toContain('Recorded in 2 of 3 maps.');
   e.revision++;
   render();
   expect(host.querySelector('.wl-encounters')).toBeNull();

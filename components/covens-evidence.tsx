@@ -1,3 +1,4 @@
+import { encounterRollDetail } from '../lib/vendor/encounterRolls';
 import { useId } from 'react';
 import { originatorPurchaseLabel } from '../lib/vendor/originatorPurchase';
 import type { EvidenceRun } from '../lib/model';
@@ -35,6 +36,7 @@ export function EncounterCounts({ runs }: { runs: EvidenceRun[] }) {
   return <section className="wl-requirement wl-encounters" aria-label="Confirmed encounters">
     {counts.map(([id, count]) => {
       const name = id[0].toUpperCase() + id.slice(1);
+      const rolls = encounterRollDetail(runs.map(run => run.covens?.encounters?.rolls), id);
       const recordedMaps = `${number.format(count)} of ${number.format(maps)} ${maps === 1 ? 'map' : 'maps'}`;
       const percent = `${(100 * count / maps).toFixed(1)}%`;
       return <details key={id} name={groupName} className="wl-encounter-stat">
@@ -51,6 +53,12 @@ export function EncounterCounts({ runs }: { runs: EvidenceRun[] }) {
         <div className="wl-encounter-tip">
           <div className="wl-encounter-tip-head"><b>{name}</b><b>{percent}</b></div>
           <div>Confirmed on {recordedMaps}</div>
+          {rolls && <>
+            <table className="wl-encounter-rolls"><thead><tr><th>Roll</th><th>Maps</th></tr></thead>
+              <tbody>{rolls.rows.map(row => <tr key={row.label}><td>{row.label}</td><td>{row.maps}</td></tr>)}</tbody>
+            </table>
+            {rolls.covered < count && <div>Recorded in {rolls.covered} of {count} maps.</div>}
+          </>}
         </div>
       </details>;
     })}

@@ -18,7 +18,7 @@ export interface CovensFields {
   atlas: { version: string; choices: { node: number; option: number | null }[] } | null;
   orbs: Orb[] | null;
   delirium: { resolution: 'exact' | 'bands'; levels: [number, number][]; rewards: [string, number][]; pairs?: [number, string, number][] } | null;
-  encounters: { readable: number; unknown: number; confirmed: Record<Family, number> } | null;
+  encounters: { rolls?: import('./encounterRolls').RollCounts; readable: number; unknown: number; confirmed: Record<Family, number> } | null;
 }
 export function validCovens(value: unknown, maps: unknown): value is CovensFields;
 export function orbSpend(rows: Orb[] | null, divinePrice: number | null): number | null;

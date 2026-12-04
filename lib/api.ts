@@ -513,7 +513,10 @@ export class PublicApi {
       }
       p.set('revision', String(detail.revision)); p.set('read_version', detail.read_version);
       p.set('format', detail.league === 'Covens' ? 'booked-item-costs-v1' : 'farm-profit-v2');
-      if (detail.league === 'Covens') p.set('originator', '1');
+      if (detail.league === 'Covens') {
+        p.set('originator', '1');
+        p.set('rolls', '1');
+      }
     }
     if (cursor) p.set('cursor', cursor);
     const readPage = () => this.read<EvidencePage>(
@@ -522,6 +525,10 @@ export class PublicApi {
       signal,
     );
     return readPage().catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400 || !p.has('rolls')) throw error;
+      p.delete('rolls');
+      return readPage();
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400 || !p.has('originator')) throw error;
       p.delete('originator');
       return readPage();

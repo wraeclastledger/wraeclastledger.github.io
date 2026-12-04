@@ -691,6 +691,10 @@
   font-size: 14px;
 }
 #wl-pages-review .wl-encounter-tip-head > :last-child { color: light-dark(#286a9f, #66b4e8); }
+#wl-pages-review .wl-encounter-rolls { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: inherit; font-variant-numeric: tabular-nums; }
+#wl-pages-review .wl-encounter-rolls :is(th, td) { text-align: left; padding: 1px 0; }
+#wl-pages-review .wl-encounter-rolls :last-child:is(th, td) { text-align: right; }
+
 #wl-pages-review .wl-encounters small {
   grid-column: 1 / -1;
   margin-block-start: 2px;
