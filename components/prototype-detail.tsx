@@ -28,7 +28,7 @@ import {
   type EvidencePage,
 } from '../lib/model';
 import { setupItemName } from '../lib/artwork';
-import { CovensEnchantRows, OriginatorRow } from './covens-evidence';
+import { CovensEvidence, EncounterCounts, CovensEnchantRows, OriginatorRow } from './covens-evidence';
 import { hasItemizedEmbers, covensItemName, covensPriceLabel } from '../lib/covens-labels';
 import { ObservedDelirium } from './observed-delirium';
 import { SemanticIcon } from './semantic-icon';
@@ -360,12 +360,13 @@ export default function PrototypeDetail({
             </div>
             <ObservedDelirium strategy={s} evidence={evidence} />
             <div className="wl-requirements">
-              {mapRequirementTiles(o, s.league, matchingRuns(s, evidence)).map(([title, value]) => (
+              {mapRequirementTiles(o, s.league, runs).map(([title, value]) => (
                 <div className="wl-requirement" key={title}>
                   <span>{title}</span>
                   <strong>{number(value)}%</strong>
                 </div>
               ))}
+              {s.league === 'Covens' && runs && <EncounterCounts runs={runs} />}
             </div>
             {(atlasUrl || hasAtlasPoints) && <div className="wl-atlas-row">
               <span className="wl-atlas-summary">
@@ -390,6 +391,7 @@ export default function PrototypeDetail({
             </div>}
           </div>
         </div>
+        {s.league === 'Covens' && runs && <CovensEvidence runs={runs} withinSetup />}
       </Section>
       {regexRows.length > 0 && <Section title="Map regex">
         {regexRows.map(([name, text]) => (

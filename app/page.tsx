@@ -1309,7 +1309,6 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                   copyBusy={copyBusy}
                 />
 
-                {state.detail.league === 'Covens' && !state.evidence?.next_cursor && state.evidence?.runs.length === state.detail.coverage.run_count && state.evidence && <CovensEvidence runs={state.evidence.runs} />}
                 {state.evidenceError && (
                   <ErrorNotice error={state.evidenceError} retry={reload} />
                 )}

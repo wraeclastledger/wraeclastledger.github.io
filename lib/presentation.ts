@@ -306,8 +306,8 @@ export function mapRequirementTiles(
     add('Rarity', 'rarity', observed.rarity_average);
     add('Pack size', 'pack', observed.pack_size_average);
     add('Currency', 'currency', observed.currency_average);
-    add('More Maps', 'more_maps');
-    add('More Threads', 'more_threads');
+    add('Maps', 'more_maps');
+    add('Threads', 'more_threads');
     add('Divination cards', 'div_cards');
     return tiles;
   }

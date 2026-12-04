@@ -39,6 +39,20 @@ const rendered = (view: React.ReactNode) => {
   host.innerHTML = renderToStaticMarkup(view);
   return host.textContent;
 };
+it('shows one count per encounter family against readable maps on the matching main card', () => {
+  const { s, e, covens } = single();
+  covens.encounters = { readable: 5, unknown: 1, confirmed: { mirage: 0, beyond: 2, sentinel: 3, wildwood: 0, delirium: 0 } };
+  const host = document.createElement('div');
+  const render = () => { host.innerHTML = renderToStaticMarkup(<PrototypeDetail strategy={s} evidence={e} onCopy={() => {}} copyBusy={false} />); };
+  render();
+  const bars = [...host.querySelectorAll<HTMLProgressElement>('.wl-requirements progress')];
+  expect(bars.map(bar => [bar.value, bar.max])).toEqual([[3, 5], [2, 5]]);
+  expect(bars[0].parentElement?.getAttribute('aria-label')).toBe('Sentinel confirmed on 3 of 5 maps (60.0%).');
+  e.revision++;
+  render();
+  expect(host.querySelector('.wl-encounters')).toBeNull();
+});
+
 it('shows the saved quantities and unit prices together in the contributed run', () => {
   const { r, covens } = single();
   covens.orbs = [{ id:'deli-fine', used:12, price_each:{unit:'chaos',amount:6} }];

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Covens cards show confirmed encounter counts in Map averages, with a line for the share of recorded maps. Map averages uses the labels Maps and Threads.
+
 - Run setup shows recorded Delirium Orb and Astrolabe quantities and prices.
 
 - Opening an item breakdown after scrolling keeps the other loot tables and contributed runs open.

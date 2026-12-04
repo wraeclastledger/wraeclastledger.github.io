@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { originatorPurchaseLabel } from '../lib/vendor/originatorPurchase';
 import type { EvidenceRun } from '../lib/model';
 import { summarizeCovens } from '../lib/covens-summary';
@@ -23,16 +24,51 @@ function spendLabel(spend: number, incomplete: boolean) {
   if (incomplete && spend === 0) return 'cost unknown';
   return `${incomplete ? 'at least ' : ''}${number.format(spend)}c`;
 }
-export function CovensEvidence({ runs }: { runs: EvidenceRun[] }) {
+export function EncounterCounts({ runs }: { runs: EvidenceRun[] }) {
+  const groupName = useId();
+  const summary = summarizeCovens(runs);
+  if (!summary?.readable) return null;
+  const counts = Object.entries(summary.confirmed).filter(([, count]) => count > 0)
+    .sort(([, a], [, b]) => b - a);
+  if (!counts.length) return null;
+  const maps = summary.readable;
+  return <section className="wl-requirement wl-encounters" aria-label="Confirmed encounters">
+    {counts.map(([id, count]) => {
+      const name = id[0].toUpperCase() + id.slice(1);
+      const recordedMaps = `${number.format(count)} of ${number.format(maps)} ${maps === 1 ? 'map' : 'maps'}`;
+      const percent = `${(100 * count / maps).toFixed(1)}%`;
+      return <details key={id} name={groupName} className="wl-encounter-stat">
+        <summary aria-label={`${name} confirmed on ${recordedMaps} (${percent}).`}
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.currentTarget.closest('details')?.removeAttribute('open');
+              event.currentTarget.blur();
+            }
+          }}>
+          <span>{name}</span><strong>{number.format(count)}</strong>
+          <progress value={count} max={maps} aria-hidden="true" />
+        </summary>
+        <div className="wl-encounter-tip">
+          <div className="wl-encounter-tip-head"><b>{name}</b><b>{percent}</b></div>
+          <div>Confirmed on {recordedMaps}</div>
+        </div>
+      </details>;
+    })}
+    {summary.unknown > 0 && !summary.unknownMapTotals && <small>Encounters recorded on {maps} of {maps + summary.unknown} maps.</small>}
+    {summary.unknownMapTotals > 0 && <small>Encounter map count unavailable for {summary.unknownMapTotals} {summary.unknownMapTotals === 1 ? 'run' : 'runs'}.</small>}
+  </section>;
+}
+
+export function CovensEvidence({ runs, withinSetup = false }: { runs: EvidenceRun[]; withinSetup?: boolean }) {
   const summary = summarizeCovens(runs);
   if (!summary) return null;
-  const counts = Object.entries(summary.confirmed).filter(([,count]) => count > 0);
+  const counts = withinSetup ? [] : Object.entries(summary.confirmed).filter(([,count]) => count > 0);
   const maps = (n: number) => `${number.format(n)} ${n === 1 ? 'map' : 'maps'}`;
   const delirium = runs.length === 1 ? runs[0].covens?.delirium : null;
   const showDelirium = delirium && (delirium.levels.length || delirium.rewards.length || delirium.pairs?.length);
   if (!counts.length && !summary.orbRows.length && !showDelirium) return null;
-  return <section className="section">
-    <h2>Covens map evidence</h2>
+  return <section className={withinSetup ? undefined : "section"}>
+    {!withinSetup && <h2>Covens map evidence</h2>}
     {counts.length > 0 && <section aria-label="Confirmed encounters">
       <h3>Confirmed encounters</h3>
       <ul>{counts.map(([id,count]) => <li key={id}>{id[0].toUpperCase() + id.slice(1)} · {count}/{maps(summary.readable)}</li>)}</ul>
