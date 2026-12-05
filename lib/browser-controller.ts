@@ -1,6 +1,6 @@
 import { ApiError, PublicApi } from './api';
 import type { ListPage, StrategyDetail, EvidencePage } from './model';
-import type { Route } from './routes';
+import { isStrategyList, type Route } from './routes';
 export interface BrowserState {
   generation: number;
   loading: boolean;
@@ -56,9 +56,10 @@ export class BrowserController {
   }
   async open(route: Route, retain = true) {
     const retained =
-      (route.view === 'list' || route.view === 'community') &&
+      isStrategyList(route) &&
       retain && route.view === this.route.view &&
-      (this.route.view === 'list' || this.route.view === 'community') &&
+      isStrategyList(this.route) &&
+      (route.view !== 'author' || this.route.view === 'author' && route.id === this.route.id) &&
       route.query.scope === this.route.query.scope && route.query.community_id === this.route.query.community_id
         ? this.state.page
         : null;
@@ -76,13 +77,12 @@ export class BrowserController {
       evidenceError: null,
       pages: 0,
       loading:
-        route.view === 'list' ||
-        route.view === 'community' ||
+        isStrategyList(route) ||
         route.view === 'detail',
     });
     try {
-      if (route.view === 'list' || route.view === 'community') {
-        let page = await this.api.list(route.query, null, signal);
+      if (isStrategyList(route)) {
+        let page = await this.api.list(route.query, null, signal, route.view === 'author' ? route.id : undefined);
         if (!owns()) return;
         let pages = 1;
         this.set({ page, pages, retainedPage: false });
@@ -90,7 +90,7 @@ export class BrowserController {
           const next = await this.api.list(
             route.query,
             page.next_cursor,
-            signal,
+            signal, route.view === 'author' ? route.id : undefined,
           );
           if (!owns()) return;
           page = this.mergePage(page, next);
@@ -164,9 +164,9 @@ export class BrowserController {
     try {
       if (
         page?.next_cursor &&
-        (route.view === 'list' || route.view === 'community')
+        isStrategyList(route)
       ) {
-        const next = await this.api.list(route.query, page.next_cursor, signal);
+        const next = await this.api.list(route.query, page.next_cursor, signal, route.view === 'author' ? route.id : undefined);
         if (owns())
           this.set({
             page: this.mergePage(page, next),

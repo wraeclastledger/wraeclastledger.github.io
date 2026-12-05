@@ -2111,3 +2111,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
 }
+
+#wl-pages-review .strategy-table .public-author-link { color: inherit; text-decoration: none; }
+#wl-pages-review .public-author-link { overflow-wrap: anywhere; }

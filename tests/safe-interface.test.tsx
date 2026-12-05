@@ -66,11 +66,12 @@ it('keeps a fresh visit on Covens when only older league strategies exist', asyn
   expect(host.querySelector('.empty h2')?.textContent).toBe('No matching strategies');
   expect(host.querySelector('.empty p')?.textContent).toBe('Try another league or clear your filters.');
 });
-it('renders the successor list name as wrapping text, without an identity link', async () => {
+it('links the full public name to its registration independently of the strategy title', async () => {
   await act(async () => root.render(<Home />)); await settle();
-  const name = [...host.querySelectorAll('span')].find(el => el.textContent === 'By ' + 'किं'.repeat(32));
-  expect(name).toBeTruthy(); expect(name?.style.overflowWrap).toBe('anywhere');
-  expect(name?.closest('a')).toBeNull();
+  const link = host.querySelector('.public-author-link');
+  expect(link?.textContent).toBe('किं'.repeat(32));
+  expect(link?.getAttribute('href')).toBe('#/author/' + fixture.row.attribution.registration_id);
+  expect(link?.parentElement?.closest('a')).toBeNull();
   const reads = vi.mocked(fetch).mock.calls.map(([url]) => typeof url === 'string' ? url : '');
   expect(reads.some(url => url.startsWith('/web/v2/strategies?'))).toBe(true);
   expect(reads.some(url => url.startsWith('/strategies'))).toBe(false);

@@ -1,6 +1,7 @@
 'use client';
 import {displayedMod} from '../lib/presentation';
 import { LeagueFilter } from '../components/league-filter';
+import { AuthorProfile } from '../components/author-profile';
 import { CommunitySummary } from '../components/community-summary';
 import { CommunityChoices, CommunityDirectory, CommunityOverview, useCommunityPreferences } from '../components/community-discovery';
 import { relationship } from '../lib/community-preferences';
@@ -43,7 +44,7 @@ import {
   type EvidencePage,
 } from '../lib/model';
 
-import { parseRoute, routeUrl, routeLabel, type Route } from '../lib/routes';
+import { isStrategyList, parseRoute, routeUrl, routeLabel, type Route } from '../lib/routes';
 
 import { encodeStrategySetupCode, SETUP_CODE_MIN_APP_VERSION } from '../lib/vendor/strategy-setup.js';
 import { authorLabel, websiteSetup } from '../lib/safe-api';
@@ -177,6 +178,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
     renderNav(entry);
   };
   const [directoryReady, setDirectoryReady] = useState(false);
+  const [profileRefresh, refreshProfile] = useState(0);
   const [communityName, setCommunityName] = useState('');
 
   const [theme, setTheme] = useState('dark');
@@ -249,7 +251,8 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
     clearCopy();
     setDirectoryReady(false);
     setCommunityName('');
-    if (!communityReview && (next.view === 'directory' || (next.view === 'list' || next.view === 'community') && next.query.scope)) next = { view: 'missing' };
+    if (communityReview && next.view === 'author') next = { view: 'missing' };
+    if (!communityReview && (next.view === 'directory' || isStrategyList(next) && next.query.scope)) next = { view: 'missing' };
     if (communityReview && next.view === 'community' && !next.query.community_id && communityState.preferences.home)
       next = { ...next, query: { ...next.query, scope: 'community', community_id: communityState.preferences.home } };
 
@@ -257,7 +260,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
 
     setRoute(next);
 
-    if (next.view === 'list' || next.view === 'community') {
+    if (isStrategyList(next)) {
       setSearch(next.query.search);
 
       setLeague(next.query.league);
@@ -499,11 +502,11 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
 
   const changeQuery = (patch: Partial<Query>, replace = false) => {
     clearTimeout(searchTimer.current);
-    if (route.view === 'list' || route.view === 'community')
+    if (isStrategyList(route))
       navigate(
         { ...route, pages: 1, query: { ...route.query, search, ...patch } },
         true,
-        replace,
+        replace || route.view === 'author',
       );
   };
 
@@ -513,13 +516,13 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
     if (composingSearch.current) return;
     searchTimer.current = setTimeout(() => {
       const current = routeRef.current;
-      if (current.view === 'list' || current.view === 'community')
+      if (isStrategyList(current))
         navigate({ ...current, pages: 1, query: { ...current.query, search: value } }, true, true);
     }, 300);
   };
 
   const changeSort = (sort: SortKey) => {
-    if (route.view === 'list' || route.view === 'community')
+    if (isStrategyList(route))
       changeQuery({
         sort,
 
@@ -534,8 +537,9 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
 
   const reload = () => {
     clearCopy();
+    if (route.view === 'author') refreshProfile(value => value + 1);
 
-    if (route.view === 'list' || route.view === 'community') {
+    if (isStrategyList(route)) {
       const next = { ...route, pages: 1 };
 
       history.replaceState({ ...snapshot(), scroll: 0 }, '', routeUrl(next));
@@ -552,8 +556,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
     if (generation !== controller.state.generation) return;
 
     if (
-      routeRef.current.view === 'list' ||
-      routeRef.current.view === 'community'
+      isStrategyList(routeRef.current)
     ) {
       const next = { ...routeRef.current, pages: controller.state.pages || 1 };
 
@@ -635,6 +638,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
     }
   };
 
+  const openAuthor = (id: string) => navigate({ view: 'author', id, query: { ...DEFAULT_QUERY }, pages: 1 });
   const back = () => {
     if (nav.depth > 0) history.back();
     else navigate(initialRoute);
@@ -647,7 +651,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
   };
 
   const listRoute =
-    initialized && (route.view === 'list' || route.view === 'community')
+    initialized && isStrategyList(route)
       ? route
       : null;
 
@@ -791,7 +795,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
         {listRoute && (
           <>
             <div className="browser-title">
-              <div>
+              {listRoute.view === 'author' ? <h1 tabIndex={-1}>Author profile</h1> : <div>
                 <p className="eyebrow">
                   {listRoute.view === 'community'
                     ? communityReview ? relationship(communityState.preferences, listRoute.query.community_id || '') || 'Public community' : 'Home community'
@@ -803,7 +807,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                     ? communityReview ? communityName || 'Community' : 'WraeclastLedger community'
                     : listRoute.query.scope === 'feed' ? 'My Feed' : communityReview ? 'All Communities' : 'Public strategies'}
                 </h1>
-              </div>
+              </div>}
 
               <button
                 aria-label="Refresh strategies"
@@ -824,6 +828,14 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
               </button>
             </div>
 
+            {listRoute.view === 'author' && <AuthorProfile key={listRoute.id + ':' + !!nav.authorAllTime + ':' + profileRefresh}
+              api={api} id={listRoute.id} league={nav.authorAllTime ? '' : DEFAULT_QUERY.league}
+              onLeague={league => {
+                const updated = { ...snapshot(), authorAllTime: league === '' };
+                setNav(updated);
+                history.replaceState(updated, '', location.href);
+              }}
+              onCommunity={() => navigate({ view: 'community', query: { ...DEFAULT_QUERY, league: listRoute.query.league }, pages: 1 })} />}
             {listRoute.view === 'community' && !communityReview && (
               <CommunitySummary />
             )}
@@ -1151,7 +1163,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                             </a>
 
                             <small>
-                              {authorLabel(s) && <><PublicAuthor row={s} /> ·{' '}</>}
+                              {authorLabel(s) && <><PublicAuthor row={s} onOpen={api.v2 ? openAuthor : undefined} /> ·{' '}</>}
                               {s.league || 'League not recorded'} ·{' '}
                               {number(s.evidence.run_count, 0)}{' '}
                               {s.evidence.run_count === 1 ? 'run' : 'runs'}
@@ -1297,7 +1309,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
             )}
 
             <p className="footnote browse-footnote">
-              {!communityReview && <>Currently showing the WraeclastLedger home community. Other
+              {!communityReview && listRoute.view !== 'author' && <>Currently showing the WraeclastLedger home community. Other
               community browsing follows when supported. </>}Missing values mean
               unrecorded; zero and losses remain visible.
             </p>
@@ -1315,6 +1327,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                 value={{ values: nav.disclosures, change: changeDisclosure }}
               >
                 <PrototypeDetail
+                  onOpenAuthor={api.v2 ? openAuthor : undefined}
                   api={api}
                   strategy={state.detail}
                   evidence={state.evidence}

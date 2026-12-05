@@ -1,5 +1,6 @@
 export interface Navigation {
   marker: 'wl-c1';
+  authorAllTime?: boolean;
   depth: number;
   backLabel: string;
   scroll: number;
@@ -32,6 +33,7 @@ export function readNavigation(value: unknown): Navigation {
   return {
     marker: 'wl-c1',
     depth: bounded('depth', 10000),
+    ...(v.authorAllTime === true && { authorAllTime: true }),
     backLabel: typeof v.backLabel === 'string' ? v.backLabel.slice(0, 80) : '',
     scroll: bounded('scroll', 1000000),
     tableScroll: bounded('tableScroll', 100000),

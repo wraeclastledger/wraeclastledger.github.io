@@ -72,12 +72,14 @@ function Metric({
 }
 export default function PrototypeDetail({
   strategy: s,
+  onOpenAuthor,
   api,
   onCopy,
   copyBusy,
   evidence,
 }: {
   strategy: StrategyDetail;
+  onOpenAuthor?: (id: string) => void;
   api?: PublicApi;
   onCopy: (text: string) => void;
   copyBusy: boolean;
@@ -138,7 +140,7 @@ export default function PrototypeDetail({
             </button>
           )}
           <p className="wl-byline">
-            {authorLabel(s) && <><PublicAuthor row={s} /> ·{' '}</>}
+            {authorLabel(s) && <><PublicAuthor row={s} onOpen={onOpenAuthor} /> ·{' '}</>}
             {number(s.coverage.run_count, 0)} contributed{' '}
             {s.coverage.run_count === 1 ? 'run' : 'runs'}
           </p>

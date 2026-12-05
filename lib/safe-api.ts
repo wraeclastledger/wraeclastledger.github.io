@@ -110,7 +110,6 @@ export function safeCatalogue(value: unknown) {
     throw Error('Duplicate snapshot identity');
   return catalogue;
 }
-/** Public names are display text, not links to an identity directory. */
 export const ANONYMOUS_AUTHOR_TOOLTIP = 'No public author name displayed';
 export function anonymousAuthor(row: Pick<StrategyRow, 'schema_version' | 'attribution'>): boolean {
   return row.schema_version === 2 && !(row.attribution?.status === 'active' && row.attribution.display_name);

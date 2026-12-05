@@ -1,10 +1,14 @@
 import { DEFAULT_QUERY, SORTS, defaultOrder, type Query } from './model';
 export type Route =
   | { view: 'list' | 'community' | 'directory'; query: Query; pages: number }
+  | { view: 'author'; id: string; query: Query; pages: number }
   | { view: 'detail'; id: string; snapshot?: string }
   | { view: 'about' }
   | { view: 'privacy' }
   | { view: 'missing' };
+export function isStrategyList(route: Route): route is Extract<Route, { query: Query }> & { view: 'author' | 'list' | 'community' } {
+  return route.view === 'list' || route.view === 'community' || route.view === 'author';
+}
 export const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function parseRoute(hash: string): Route {
@@ -25,8 +29,9 @@ export function parseRoute(hash: string): Route {
   }
   if (url.pathname === '/about' || url.pathname === '/privacy')
     return { view: url.pathname.slice(1) as 'about' | 'privacy' };
+  const authorId = url.pathname.startsWith('/author/') ? url.pathname.slice(8) : '';
   const communityId = url.pathname.startsWith('/community/') ? url.pathname.slice(11) : '';
-  if (!['/', '/community/home', '/my-feed', '/communities'].includes(url.pathname) && !UUID.test(communityId))
+  if (!['/', '/community/home', '/my-feed', '/communities'].includes(url.pathname) && !UUID.test(communityId) && !UUID.test(authorId))
     return { view: 'missing' };
   const q = { ...DEFAULT_QUERY };
   if (url.pathname === '/my-feed') q.scope = 'feed';
@@ -65,14 +70,10 @@ export function parseRoute(hash: string): Route {
   )
     ? url.searchParams.get('since')!
     : 'all';
-  return {
-    view: url.pathname === '/communities' ? 'directory' : url.pathname.startsWith('/community/') ? 'community' : 'list',
-    query: q,
-    pages: Math.min(
-      10,
-      Math.max(1, Math.floor(Number(url.searchParams.get('pages')) || 1)),
-    ),
-  };
+  const pages = Math.min(10, Math.max(1, Math.floor(Number(url.searchParams.get('pages')) || 1)));
+  if (authorId) return { view: 'author', id: authorId.toLowerCase(), query: q, pages };
+  const view = url.pathname === '/communities' ? 'directory' : communityId ? 'community' : 'list';
+  return { view, query: q, pages };
 }
 export function queryParams(query: Query): URLSearchParams {
   const p = new URLSearchParams();
@@ -93,13 +94,13 @@ export function routeUrl(route: Route): string {
   if (route.pages > 1) p.set('pages', String(route.pages));
   return (
     '#' +
-    (route.view === 'directory' ? '/communities' : route.view === 'community' ? '/community/' + (route.query.community_id || 'home') : route.query.scope === 'feed' ? '/my-feed' : '/') +
+    (route.view === 'author' ? '/author/' + route.id : route.view === 'directory' ? '/communities' : route.view === 'community' ? '/community/' + (route.query.community_id || 'home') : route.query.scope === 'feed' ? '/my-feed' : '/') +
     '?' +
     p.toString()
   );
 }
 export const routeLabel = (route: Route) =>
-  route.view === 'community'
+  route.view === 'author' ? 'author profile' : route.view === 'community'
     ? route.query.community_id ? 'community' : 'WraeclastLedger community'
     : route.view === 'list'
       ? route.query.scope === 'feed' ? 'My Feed' : 'strategies'

@@ -1,6 +1,7 @@
 import { validateHistory, type ChangeHistory } from './change-history';
 import type { EvidencePage, ListPage, StrategyDetail, Query } from './model';
 import type { CommunitySummary } from './community-summary';
+import { isAuthorSummary, type AuthorSummary } from './vendor/publicAuthorSummary';
 import { queryParams, UUID } from './routes';
 import { SORTS } from './model';
 import { safeList, safeDetail, safeEvidence, safeCatalogue } from './safe-api';
@@ -429,8 +430,20 @@ export class PublicApi {
       signal.removeEventListener('abort', abort);
     }
   }
-  async list(query: Query, cursor: string | null, signal: AbortSignal) {
+  async authorSummary(id: string, league: string, signal: AbortSignal) {
+    if (!this.v2 || !UUID.test(id)) throw new ApiError('invalid');
+    const params = new URLSearchParams({ author: id, summary: 'author' });
+    if (league) params.set('league', league);
+    return this.read<AuthorSummary>('/strategies?' + params, value => {
+      if (!isAuthorSummary(value, id, league)) throw new ApiError('invalid');
+    }, signal);
+  }
+  async list(query: Query, cursor: string | null, signal: AbortSignal, author?: string) {
     const p = queryParams(query);
+    if (author) {
+      if (!this.v2 || !UUID.test(author)) throw new ApiError('invalid');
+      p.set('author', author);
+    }
     if (this.v2 && (query.search.trim() || query.tags)) p.set('match', 'all');
     if (this.discovery) preferenceParams(this.preferences).forEach((v, k) => p.set(k, v));
     else if (query.scope || query.community_id) throw new ApiError('unavailable');
@@ -442,6 +455,7 @@ export class PublicApi {
       page.sort !== query.sort ||
       page.order !== query.order ||
       page.limit !== 25 ||
+      (author && page.strategies.some(row => row.attribution?.registration_id !== author || row.attribution?.status !== 'active')) ||
       !Object.hasOwn(SORTS, page.sort)
     )
       throw new ApiError('invalid');
