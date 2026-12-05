@@ -28,6 +28,20 @@ it('validates every synthetic v2 detail, byline and exact evidence fixture', () 
     safeEvidence(evidence(n), safeDetail(detail(n), id(n)));
   }
 });
+it('matches required mechanics and title/tag words on every page of a saved search', async () => {
+  const client = api();
+  const query = { ...DEFAULT_QUERY, league: '', search: 'regular COMMUNITY', tags: 'regular,bestiary' };
+  const first = await client.list(query, null, signal());
+  expect(first.total).toBe(33);
+  expect(first.next_cursor).toBeTruthy();
+  const second = await client.list(query, first.next_cursor, signal());
+  const ids = [...first.strategies, ...second.strategies].map(s => s.id);
+  expect(new Set(ids).size).toBe(33);
+  expect((await client.list({ ...query, search: 'community REGULAR' }, null, signal())).total).toBe(33);
+  expect((await client.list({ ...query, search: 'unmatched' }, null, signal())).total).toBe(0);
+  expect((await client.list({ ...query, search: '', tags: 'harvest,bestiary' }, null, signal())).strategies.map(s => s.id)).toEqual([id(6)]);
+  expect((await client.list({ ...query, search: 'dunes regular', tags: '' }, null, signal())).total).toBe(1);
+});
 it('serves v2 pagination, pinned detail/evidence and independent closed v1 totals', async () => {
   const client = api(), first = await client.list({ ...DEFAULT_QUERY, league: '' }, null, signal());
   expect(first.total).toBe(67); expect(first.strategies).toHaveLength(25);

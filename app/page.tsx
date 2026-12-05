@@ -73,6 +73,7 @@ import {
 import { DisclosureContext } from '../lib/disclosures';
 
 import { MechanicFilter } from '../components/mechanic-filter';
+import { StrategySearch } from '../components/strategy-search';
 
 import { Tags, RunEvidence } from '../components/strategy-detail';
 import { CovensEvidence, CovensRunSetup } from '../components/covens-evidence';
@@ -836,7 +837,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
             <div className="browse-context">
               <span className="count">
                 {state.page
-                  ? `${number(state.page.total, 0)} strategies`
+                  ? `${number(state.page.total, 0)} ${state.page.total === 1 ? 'strategy' : 'strategies'}`
                   : 'Current publications'}
               </span>
 
@@ -860,7 +861,21 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                 if (!composingSearch.current) changeQuery({ search, league }, true);
               }}
             >
-              <div className="search">
+              {api.v2 ? <StrategySearch
+                search={search}
+                tags={listRoute.query.tags}
+                onType={scheduleSearch}
+                onChange={(words, tags) => { setSearch(words); changeQuery({ search: words, tags }); }}
+                onSubmit={() => { if (!composingSearch.current) changeQuery({ search, league }, true); }}
+                onCompositionStart={() => {
+                  composingSearch.current = true;
+                  clearTimeout(searchTimer.current);
+                }}
+                onCompositionEnd={(words) => {
+                  composingSearch.current = false;
+                  scheduleSearch(words);
+                }}
+              /> : <div className="search">
                 <label htmlFor="strategy-search">Search strategies</label>
 
                 <div>
@@ -894,7 +909,7 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                   />
 
                 </div>
-              </div>
+              </div>}
 
               <LeagueFilter
                 value={listRoute.query.league}
@@ -923,10 +938,10 @@ export default function Home({ communityReview = import.meta.env.VITE_COMMUNITY_
                 </NativeSelect>
               </label>
 
-              <MechanicFilter
+              {!api.v2 && <MechanicFilter
                 value={listRoute.query.tags}
                 onChange={(tags) => changeQuery({ tags })}
-              />
+              />}
 
               <label htmlFor="filter-group">
                 <span>Party</span>

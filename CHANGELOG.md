@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Strategy search matches every typed word across titles and tags, in any order. Select mechanics in the same field to require every selected tag. A single match now shows “1 strategy”.
+
 - Beyond and Sentinel tooltips show counts for recorded rolls and identify partial roll coverage.
 
 - Covens cards show confirmed encounter counts in Map averages, with a line for the share of recorded maps. Map averages uses the labels Maps and Threads.

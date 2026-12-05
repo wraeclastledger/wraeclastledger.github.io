@@ -1573,6 +1573,55 @@ html {
 .mechanic-filter {
   min-width: 0;
 }
+.filters .strategy-search { position: relative; grid-column: span 2; }
+.strategy-search-values {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+.strategy-search-values input {
+  field-sizing: content;
+  width: auto;
+  max-width: 100%;
+  min-width: 2ch;
+  padding: 0 3px;
+  min-height: 30px;
+}
+.strategy-search-values input:only-child { flex: 1; }
+.strategy-search button.strategy-search-tag {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 2px 6px;
+  font-size: 12px;
+  min-height: 24px;
+}
+.strategy-search .search-action { background: transparent; padding: 5px; border: 0; }
+.strategy-search .strategy-search-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 4px;
+  max-height: min(280px, 40vh);
+  overflow-y: auto;
+}
+.strategy-search .strategy-search-popup button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.strategy-search .strategy-search-popup button:is(:hover, :focus-visible) { background: var(--surface); }
 .mechanic-trigger {
   height: 41px;
   width: 100%;

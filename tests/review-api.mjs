@@ -24,7 +24,15 @@ return http.createServer(async(req,res)=>{
  if(summary||u.pathname==='/web/v2/strategies'){
   const q=u.searchParams;const key=new URLSearchParams(q);key.delete('cursor');const binding=createHash('sha256').update(key.toString()).digest('hex').slice(0,16);
   let offset=0;if(q.get('cursor')){const parts=q.get('cursor').split(':');if(parts[0]!==binding||mode==='changed')return send(409,{error:'cursor_stale'});offset=Number(parts[1]);}
-  const search=(q.get('search')||'').toLowerCase();let rows=Array.from({length:67},(_,i)=>row(i+1)).filter(r=>(!search||`${r.title} ${r.tags.join(' ')} ${r.league}`.toLowerCase().includes(search))&&(!q.get('league')||r.league.toLowerCase()===q.get('league').toLowerCase())&&(!q.get('map_type')||r.map_type===q.get('map_type'))&&(!q.get('tags')||q.get('tags').split(',').some(t=>r.tags.includes(t)))&&q.get('group')!=='group');
+  const search=(q.get('search')||'').trim().toLowerCase(), tags=(q.get('tags')||'').split(',').filter(Boolean);
+  const all=q.get('match')==='all', words=search.split(/\s+/).filter(Boolean);
+  let rows=Array.from({length:67},(_,i)=>row(i+1)).filter(r=>{
+    const title=r.title.toLowerCase(), text=[title,...r.tags].join(' ');
+    const matches=all ? words.every(word=>text.includes(word)) && tags.every(tag=>r.tags.includes(tag))
+      : title.includes(search) && (!tags.length || tags.some(tag=>r.tags.includes(tag)));
+    return matches && (!q.get('league')||r.league.toLowerCase()===q.get('league').toLowerCase())
+      && (!q.get('map_type')||r.map_type===q.get('map_type')) && q.get('group')!=='group';
+  });
   if(mode==='empty')rows=[];
   if(summary) {
     const summaries=rows.map(r=>detail(Number(r.id.slice(-12))));

@@ -75,6 +75,7 @@ it('debounces search, matches while deleting, restores all matches at empty and 
   expect(requests()).toHaveLength(1);
   expect(requests()[0].searchParams.get('search')).toBe('Bestiary');
   expect(host.querySelectorAll('tbody tr')).toHaveLength(1);
+  expect(host.querySelector('.browse-context .count')?.textContent).toBe('1 strategy');
   await input('Best');
   await advance(300);
   expect(requests().at(-1)?.searchParams.get('search')).toBe('Best');
@@ -82,6 +83,7 @@ it('debounces search, matches while deleting, restores all matches at empty and 
   await advance(300);
   expect(requests().at(-1)?.searchParams.has('search')).toBe(false);
   expect(host.querySelectorAll('tbody tr')).toHaveLength(2);
+  expect(host.querySelector('.browse-context .count')?.textContent).toBe('2 strategies');
   expect(document.activeElement).toBe(field);
   expect(history.length).toBe(length);
   expect(history.state.depth).toBe(depth);
@@ -106,6 +108,31 @@ it('applies a pending search with another filter and cancels it when filters are
   expect(requests()).toHaveLength(count);
   expect(requests().at(-1)?.searchParams.has('search')).toBe(false);
   expect((host.querySelector('#strategy-search') as HTMLInputElement).value).toBe('');
+});
+it('restores text and chips from a link, keeps typed words when browsing, and completes a typed mechanic', async () => {
+  history.replaceState(null, '', '/#/?league=&search=rush+boss&tags=breach&pages=1');
+  await mount();
+  const field = host.querySelector<HTMLInputElement>('#strategy-search')!;
+  const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  expect(field.value).toBe('rush boss');
+  expect(button('Remove Breach')).toBeTruthy();
+  await act(async () => button('Browse mechanics').click());
+  await act(async () => host.querySelector<HTMLElement>('#mechanic-legion')!.click());
+  expect(Object.fromEntries(requests().at(-1)!.searchParams)).toMatchObject({
+    search: 'rush boss', tags: 'breach,legion', match: 'all',
+  });
+  await input('rush boss betr');
+  await act(async () => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+  await advance(5);
+  expect(document.activeElement?.id).toBe('mechanic-betrayal');
+  await act(async () => (document.activeElement as HTMLButtonElement).click());
+  expect(field.value).toBe('rush boss');
+  expect(requests().at(-1)?.searchParams.get('tags')).toBe('breach,legion,betrayal');
+  await act(async () => button('Remove Legion').click());
+  expect(location.hash).toContain('tags=breach%2Cbetrayal');
+  await act(async () => button('Clear strategy search').click());
+  expect(field.value).toBe('');
+  expect(requests().at(-1)?.searchParams.has('match')).toBe(false);
 });
 
 it('does not let pending typing navigate back from another page', async () => {

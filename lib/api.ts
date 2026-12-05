@@ -431,6 +431,7 @@ export class PublicApi {
   }
   async list(query: Query, cursor: string | null, signal: AbortSignal) {
     const p = queryParams(query);
+    if (this.v2 && (query.search.trim() || query.tags)) p.set('match', 'all');
     if (this.discovery) preferenceParams(this.preferences).forEach((v, k) => p.set(k, v));
     else if (query.scope || query.community_id) throw new ApiError('unavailable');
     p.set('limit', '25');
