@@ -12,6 +12,13 @@ const cost = { revision: 2, created_at: edit.created_at, kind: 'cost', before_ne
     { ordinal: 1, field: 'enchant_price', enchant_id: 'divine-vessel', used: 2, unit: 'divine', before: 1, after: 2 }] };
 const page = { edited: true, corrected: true, entries: [edit, cost], next_before: null };
 describe('public strategy history', () => {
+  it('shows the recorded quote, split charge and signed investment change', () => {
+    const change = {field:'chisel_price' as const,name:'Divination',ordinal:1,maps:74,split:true,before:40,after:30};
+    const history = {...page,entries:[{...cost,changes:[change]}]};
+    expect(() => validateHistory(history,3)).not.toThrow();
+    expect(displayCost(change)).toEqual({name:'Divination chisel',before:'40c',after:'30c',detail:'74 split maps · half cost per map · Investment -370c'});
+    expect(() => validateHistory({...history,entries:[{...cost,changes:[{...change,split:null}]}]},3)).toThrow();
+  });
   it('accepts empty, metadata, cost and combined histories', () => {
     for (const [edited, corrected, entries] of [[false,false,[]], [true,false,[edit]], [false,true,[cost]], [true,true,[edit,cost]]])
       expect(() => validateHistory({ edited, corrected, entries, next_before: null }, 3)).not.toThrow();
@@ -31,7 +38,7 @@ describe('public strategy history', () => {
     const fetcher = vi.fn(async () => Response.json({ ...page, entries: [cost] }));
     const api = new PublicApi('/web/v2', fetcher, 15000, false, true);
     await api.changeHistory(id, 3, signal, 3);
-    expect(fetcher).toHaveBeenCalledWith('/web/v2/strategies/' + id + '/evidence?format=change-history-v1&before=3',
+    expect(fetcher).toHaveBeenCalledWith('/web/v2/strategies/' + id + '/evidence?format=change-history-v2&before=3',
       expect.objectContaining({ credentials: 'omit' }));
   });
 });

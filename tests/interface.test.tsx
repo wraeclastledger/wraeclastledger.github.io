@@ -80,7 +80,7 @@ it('retries evidence for one run and keeps the strategy visible', async () => {
   vi.mocked(fetch).mockImplementation(async url => {
     const target = url instanceof Request ? url.url : url;
     const request = new URL(target, 'http://localhost');
-    if (request.searchParams.get('format') === 'change-history-v1') return new Response(null, { status: 400 });
+    if (request.searchParams.get('format') === 'change-history-v2') return new Response(null, { status: 400 });
     if (!request.pathname.endsWith('/evidence')) {
       const single = detail();
       single.coverage.run_count = 1;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Chisel corrections in change history show the price, maps charged and change in investment.
+
 - Click an author's name in a strategy list or card to open their author profile with all their strategies and results.
 
 - Strategy search matches every typed word across titles and tags, in any order. Select mechanics in the same field to require every selected tag. A single match now shows “1 strategy”.

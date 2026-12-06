@@ -465,7 +465,7 @@ export class PublicApi {
     if (!this.v2 || !UUID.test(id) || !Number.isSafeInteger(revision) || revision < 1 ||
         (before !== undefined && (!Number.isSafeInteger(before) || before < 1 || before > revision)))
       throw new ApiError('invalid');
-    const query = new URLSearchParams({ format: 'change-history-v1' });
+    const query = new URLSearchParams({ format: 'change-history-v2' });
     if (before !== undefined) query.set('before', String(before));
     return this.read<ChangeHistory>(`/strategies/${id}/evidence?${query}`,
       value => validateHistory(value, revision, before), signal);
