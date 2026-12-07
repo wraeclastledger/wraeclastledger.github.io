@@ -1,4 +1,5 @@
 import { covensCostRows } from '../lib/presentation';
+import type { pooledLootDivines } from '../lib/pooled-loot';
 import {
   artwork,
   lootArtwork,
@@ -294,6 +295,7 @@ export function LootEvidence({
 
   returnValue,
   divinePrice = null,
+  mixedLoot = null,
   priceInHeader = false,
 }: {
   loot: Loot | null;
@@ -302,6 +304,7 @@ export function LootEvidence({
 
   returnValue?: string;
   divinePrice?: number | null;
+  mixedLoot?: ReturnType<typeof pooledLootDivines>;
   priceInHeader?: boolean;
 }) {
   const [expanded, setExpanded] = useDisclosure(disclosureKey);
@@ -312,17 +315,21 @@ export function LootEvidence({
     divinePrice > 0
       ? divinePrice
       : null;
-  const lootMoney = (value: number | null | undefined) =>
-    divines && rate
-      ? money(value == null ? value : value / rate, 'd')
-      : money(value);
+  const canConvert = rate != null || mixedLoot != null;
+  const mixedCaption = 'Divines use each run’s recorded price. Inspect individual runs for their rates.';
+  const displayedDivines = divines && canConvert;
+  const lootMoney = (value: number | null | undefined, converted?: number | null) =>
+    displayedDivines ? money(rate && value != null ? value / rate : converted, 'd') : money(value);
 
   const categoryTotal =
     loot?.categories.reduce((sum, c) => sum + c.value_chaos, 0) || 0;
+  const shareTotal = displayedDivines && mixedLoot ? mixedLoot.total : categoryTotal;
+  const share = (category: Loot['categories'][number]) =>
+    (displayedDivines && mixedLoot ? mixedLoot.categories.get(category.category)! : category.value_chaos) / shareTotal;
 
   const proportions =
     Number.isFinite(categoryTotal) &&
-    categoryTotal > 0 &&
+    shareTotal > 0 &&
     !!loot?.categories.every((c) => c.value_chaos >= 0);
 
   const categoryIcons = {
@@ -366,18 +373,18 @@ export function LootEvidence({
           <div className="loot-units">
             <fieldset aria-label="Loot value unit">
               <button
-                aria-pressed={!divines || !rate}
+                aria-pressed={!displayedDivines}
                 onClick={() => setDivines(false)}
               >
                 Chaos
               </button>
               <button
-                aria-pressed={divines && !!rate}
-                disabled={!rate}
+                aria-pressed={displayedDivines}
+                disabled={!canConvert}
                 title={
                   rate
                     ? `Recorded Divine price: ${rate}c`
-                    : 'A common recorded Divine price is unavailable. Individual runs use their own recorded price.'
+                    : mixedLoot ? mixedCaption : 'A common recorded Divine price is unavailable. Individual runs use their own recorded price.'
                 }
                 onClick={() => setDivines(true)}
               >
@@ -387,12 +394,12 @@ export function LootEvidence({
             {(!priceInHeader || !rate) && <small>
               {rate
                 ? `Authored Divine price: ${number(rate)}c`
-                : 'No common recorded Divine price; inspect individual runs for their rates.'}
+                : mixedLoot ? mixedCaption : 'No common recorded Divine price; inspect individual runs for their rates.'}
             </small>}
           </div>
           <div className="loot-badges">
             <span>{loot.rows.length} item rows</span>
-            <span>Manual additions {lootMoney(loot.manual_total_chaos)}</span>
+            <span>Manual additions {lootMoney(loot.manual_total_chaos, mixedLoot?.summary('manual_total_chaos'))}</span>
           </div>
         </div>
       </div>
@@ -403,7 +410,7 @@ export function LootEvidence({
             <span
               key={c.category}
               style={{
-                width: `${(c.value_chaos / categoryTotal) * 100}%`,
+                width: `${share(c) * 100}%`,
                 background: [
                   '#dc921f',
                   '#727b86',
@@ -440,19 +447,19 @@ export function LootEvidence({
                 </span>
                 <div>
                   <strong className={signedClass(c.value_chaos)}>
-                    {lootMoney(c.value_chaos)}
+                    {lootMoney(c.value_chaos, mixedLoot?.categories.get(c.category))}
                   </strong>
                   <strong className="category-value-width" aria-hidden="true">
                     {money(c.value_chaos)}
                   </strong>
-                  {rate && (
+                  {canConvert && (
                     <strong className="category-value-width" aria-hidden="true">
-                      {money(c.value_chaos / rate, 'd')}
+                      {money(rate ? c.value_chaos / rate : mixedLoot?.categories.get(c.category), 'd')}
                     </strong>
                   )}
                   {proportions && (
                     <small>
-                      {number((c.value_chaos / categoryTotal) * 100)}%
+                      {number(share(c) * 100)}%
                     </small>
                   )}
                 </div>
@@ -463,15 +470,15 @@ export function LootEvidence({
       </div>
 
       <div className="summary-line">
-        <span>Recorded category total {lootMoney(categoryTotal)}</span>
+        <span>Recorded category total {lootMoney(categoryTotal, mixedLoot?.total)}</span>
         {loot.version === 3 && <span>Mixed profit methods · older runs include stash price changes.</span>}
-        <span>Inventory flow {lootMoney(loot.inventory_flow_chaos)}</span>
+        <span>Inventory flow {lootMoney(loot.inventory_flow_chaos, mixedLoot?.summary('inventory_flow_chaos'))}</span>
 
         <span>
-          {loot.version === 2 ? 'Market change outside profit' : 'Market revaluation'} {lootMoney(loot.market_revaluation_chaos)}
+          {loot.version === 2 ? 'Market change outside profit' : 'Market revaluation'} {lootMoney(loot.market_revaluation_chaos, mixedLoot?.summary('market_revaluation_chaos'))}
         </span>
 
-        <span>Manual additions {lootMoney(loot.manual_total_chaos)}</span>
+        <span>Manual additions {lootMoney(loot.manual_total_chaos, mixedLoot?.summary('manual_total_chaos'))}</span>
       </div>
 
       <button
@@ -530,8 +537,8 @@ export function LootEvidence({
                         Revaluation proof:{' '}
                         {number(r.valuation.baseline_quantity)} →{' '}
                         {number(r.valuation.current_quantity)} items;{' '}
-                        {lootMoney(r.valuation.baseline_value_chaos)} →{' '}
-                        {lootMoney(r.valuation.current_value_chaos)}
+                        {lootMoney(r.valuation.baseline_value_chaos, mixedLoot?.rows[i]?.baseline)} →{' '}
+                        {lootMoney(r.valuation.current_value_chaos, mixedLoot?.rows[i]?.current)}
                       </small>
                     )}
                   </td>
@@ -541,7 +548,7 @@ export function LootEvidence({
                   <td>{number(r.quantity)}</td>
 
                   <td className={signedClass(r.value_chaos)}>
-                    {lootMoney(r.value_chaos)}
+                    {lootMoney(r.value_chaos, mixedLoot?.rows[i]?.value)}
                   </td>
                 </tr>
               ))}
@@ -552,9 +559,9 @@ export function LootEvidence({
 
       <p className="footnote">
         Omitted CSV rows: {number(loot.omitted_csv_rows, 0)} (
-        {lootMoney(loot.omitted_csv_value_chaos)}). Omitted manual rows:{' '}
+        {lootMoney(loot.omitted_csv_value_chaos, mixedLoot?.omittedCsv)}). Omitted manual rows:{' '}
         {number(loot.omitted_manual_rows, 0)} (
-        {lootMoney(loot.omitted_manual_value_chaos)}).
+        {lootMoney(loot.omitted_manual_value_chaos, mixedLoot?.omittedManual)}).
       </p>
     </div>
   );

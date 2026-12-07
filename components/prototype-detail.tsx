@@ -12,7 +12,8 @@ import {
 } from '../lib/presentation';
 import { StrategyHistory } from './strategy-history';
 import type { PublicApi } from '../lib/api';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { pooledLootDivines } from '../lib/pooled-loot';
 import { authorLabel } from '../lib/safe-api';
 import { PublicAuthor } from './public-author';
 import { Copy, ExternalLink, Globe, History } from 'lucide-react';
@@ -102,6 +103,8 @@ export default function PrototypeDetail({
   const costRows = historicalCostRows(s, evidence);
   const covens = matchingSingleRun(s, evidence)?.covens;
   const runs = matchingRuns(s, evidence);
+  const mixedLoot = useMemo(() => s.loot && price == null ? pooledLootDivines(s.loot, runs) : null,
+    [s.loot, price, runs]);
   const pooled = pooledSetup(runs, s.coverage.run_count, s.coverage.map_count);
   const chisel = setupItemName('chisel', setup.chisel),
     astro = setupItemName('astrolabe', setup.astrolabe);
@@ -247,6 +250,7 @@ export default function PrototypeDetail({
         <LootEvidence
           loot={s.loot}
           divinePrice={price}
+          mixedLoot={mixedLoot}
           priceInHeader
           returnValue={
             totalReturn == null ? undefined : money(totalReturn, 'd')

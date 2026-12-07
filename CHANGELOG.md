@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The combined loot breakdown can show Divines when runs recorded different exchange rates. Each run uses its own recorded Divine price.
+
 - Chisel corrections in change history show the price, maps charged and change in investment.
 
 - Click an author's name in a strategy list or card to open their author profile with all their strategies and results.
