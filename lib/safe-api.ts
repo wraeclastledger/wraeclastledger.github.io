@@ -1,3 +1,4 @@
+import { isRareRegexes, type RareRegexes } from './rareRegexes';
 import { parseSafeDetail, parseSafeEvidence, parseSafeList, parseSafeCatalogue } from './vendor/safe-reader';
 import { validCovens, type CovensFields } from './vendor/covens-reader.mjs';
 import type { EvidencePage, EvidenceRun, ListPage, StrategyDetail, StrategyRow } from './model';
@@ -24,6 +25,13 @@ export function safeList(value: unknown, snapshot: string | null = null): ListPa
   return page as ListPage;
 }
 export function safeDetail(value: unknown, id: string, snapshot: string | null = null): StrategyDetail {
+  let rare_regexes: RareRegexes | undefined;
+  if (value && typeof value === 'object' && 'rare_regexes' in value) {
+    const { rare_regexes: searches, ...rest } = value;
+    if (!isRareRegexes(searches)) throw Error('Invalid strategy searches');
+    rare_regexes = searches;
+    value = rest;
+  }
   let enrichedSetup: StrategySetupCode | undefined;
   if (value && typeof value === 'object' && 'reusable_setup' in value) {
     const setup = value.reusable_setup;
@@ -45,7 +53,7 @@ export function safeDetail(value: unknown, id: string, snapshot: string | null =
     throw Error('Invalid strategy identity');
   if (enrichedSetup && detail.reusable_setup.status === 'available') detail.reusable_setup.value = enrichedSetup;
   const loot = method.version && detail.loot ? { ...detail.loot, version: method.version } : detail.loot;
-  return { ...detail, loot, safe: detail } as StrategyDetail;
+  return { ...detail, loot, safe: detail, rare_regexes } as StrategyDetail;
 }
 export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePage {
   const methods: Array<number | undefined> = [];

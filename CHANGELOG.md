@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Published strategies show individual copy buttons for attached Potential and Keeper searches.
+
 - The combined loot breakdown can show Divines when runs recorded different exchange rates. Each run uses its own recorded Divine price.
 
 - Chisel corrections in change history show the price, maps charged and change in investment.

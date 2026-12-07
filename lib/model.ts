@@ -123,6 +123,7 @@ export interface StrategyDetail extends Omit<
   revision: Metric;
   /** Validated successor contract; never an author credential. */
   safe?: SafeDetail;
+  rare_regexes?: import('./rareRegexes').RareRegexes;
   notes: string | null;
   setup: Setup;
   economics: StrategyEconomics;

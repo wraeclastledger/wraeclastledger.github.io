@@ -479,7 +479,10 @@ export class PublicApi {
   private async readSafeDetail(path: string, id: string, signal: AbortSignal, snapshot: string | null = null) {
     const read = (format: string) => this.read<StrategyDetail>(path + '?format=' + format,
       v => { safeDetail(v, id, snapshot); }, signal);
-    const value = await read('farm-profit-v2').catch(error => {
+    const value = await read('rare-regex-v1').catch(error => {
+      if (!(error instanceof ApiError) || error.status !== 400) throw error;
+      return read('farm-profit-v2');
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400) throw error;
       return read('covens-enchants-v2');
     }).catch(error => {

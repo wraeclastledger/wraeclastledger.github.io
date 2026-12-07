@@ -119,7 +119,8 @@ export default function PrototypeDetail({
       setupItemName('astrolabe', run.setup.astrolabe));
   const atlasUrl = a?.url && isSafeStrategyAtlasUrl(a.url) ? a.url : null;
   const hasAtlasPoints = a?.points != null || a?.points_max != null;
-  const regexRows = [['Run', setup.run_regex], ['Slam', setup.slam_regex]]
+  const regexRows = [['Run', setup.run_regex], ['Slam', setup.slam_regex],
+    ['Potential', s.rare_regexes?.potential], ['Keeper', s.rare_regexes?.keeper]]
     .filter((row): row is [string, string] => Boolean(row[1]?.trim()));
   const renderSummary = (marker: ReactNode) => (
     <>
