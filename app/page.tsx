@@ -130,7 +130,7 @@ function ErrorNotice({ error, retry }: { error: ApiError; retry: () => void }) {
 function setupVersionNote(detail: StrategyDetail, evidence: EvidencePage | null): string {
   const reusable = detail.safe?.reusable_setup;
   const setup = reusable?.status === 'available' ? reusable.value : undefined;
-  if (setup?.chiselTypes) return 'Requires a desktop version that supports mixed chisels.';
+  if (setup?.chiselTypes) return 'Requires WraeclastLedger 1.0.134 or later.';
   if (setup?.covens?.primary_enchant === 'none' || evidence?.runs.some(run => run.covens && hasItemizedEmbers(run.covens)))
     return 'Requires WraeclastLedger 1.0.107 or later.';
   // A later evidence page can still contain a mixed-Ember run.
