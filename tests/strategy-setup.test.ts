@@ -32,3 +32,8 @@ it('retains the authored Ledger URL including its choice and fragment on setup e
   expect(setup?.atlasTreeUrl).toBe(url);
   expect(decodeStrategySetupCode(encodeStrategySetupCode(setup!))?.atlasTreeUrl).toBe(url);
 });
+
+it('retains each chisel type in a mixed setup without carrying a single price', () => {
+  const setup = { ...publicStrategySetup(detail(3), evidence(3))!, chisel: null, chiselTypes: ['Avarice', 'Divination'] };
+  expect(decodeStrategySetupCode(encodeStrategySetupCode(setup))).toEqual(setup);
+});

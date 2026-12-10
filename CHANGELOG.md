@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shared runs show the full name, map count, price and spend for each chisel. Copy setup code keeps all used types for the desktop app.
+
 - Published strategies show individual copy buttons for attached Potential and Keeper searches.
 
 - The combined loot breakdown can show Divines when runs recorded different exchange rates. Each run uses its own recorded Divine price.

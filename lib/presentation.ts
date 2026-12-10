@@ -191,9 +191,13 @@ export function covensCostRows(strategy: { coverage: { map_count: number | null 
         if (remainder !== null) include(base, Math.max(0, remainder - paid), maps, true);
       }
     }
+    if (run.chisel_rows?.length) {
+      for (const row of run.chisel_rows) chisels.names.add(setupItemName('chisel',row.name)!);
+      chisel = run.chisel_rows.reduce((sum,row)=>sum+row.maps*row.price/(row.split?2:1),0)/maps;
+    }
     if (chiselName) chisels.names.add(chiselName);
     if (covens.ember && !hasItemizedEmbers(covens)) embers.names.add(covensItemName(covens.ember.id));
-    if (chisel !== null && (run.setup.chisel !== null || costs != null))
+    if (chisel !== null && (run.chisel_rows?.length || run.setup.chisel !== null || costs != null))
       include(chisels, chisel * maps, maps, false);
     if (ember !== null) include(embers, ember * maps, maps, false);
   }

@@ -479,7 +479,10 @@ export class PublicApi {
   private async readSafeDetail(path: string, id: string, signal: AbortSignal, snapshot: string | null = null) {
     const read = (format: string) => this.read<StrategyDetail>(path + '?format=' + format,
       v => { safeDetail(v, id, snapshot); }, signal);
-    const value = await read('rare-regex-v1').catch(error => {
+    const value = await read('mixed-chisels-v1').catch(error=>{
+      if (!(error instanceof ApiError) || error.status !== 400) throw error;
+      return read('rare-regex-v1');
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400) throw error;
       return read('farm-profit-v2');
     }).catch(error => {
@@ -534,6 +537,7 @@ export class PublicApi {
       if (detail.league === 'Covens') {
         p.set('originator', '1');
         p.set('rolls', '1');
+        if (detail.scope !== 'frozen') p.set('chisel','2');
       }
     }
     if (cursor) p.set('cursor', cursor);
@@ -542,7 +546,11 @@ export class PublicApi {
       this.v2 ? v => { safeEvidence(v, detail!); } : 'evidence',
       signal,
     );
-    return readPage().catch(error => {
+    return readPage().catch(error=>{
+      if (!(error instanceof ApiError) || error.status !== 400 || !p.has('chisel')) throw error;
+      p.delete('chisel');
+      return readPage();
+    }).catch(error => {
       if (!(error instanceof ApiError) || error.status !== 400 || !p.has('rolls')) throw error;
       p.delete('rolls');
       return readPage();

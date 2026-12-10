@@ -2,7 +2,7 @@ import { isRareRegexes, type RareRegexes } from './rareRegexes';
 import { parseSafeDetail, parseSafeEvidence, parseSafeList, parseSafeCatalogue } from './vendor/safe-reader';
 import { validCovens, type CovensFields } from './vendor/covens-reader.mjs';
 import type { EvidencePage, EvidenceRun, ListPage, StrategyDetail, StrategyRow } from './model';
-import { isStrategySetupCode, publicStrategySetup, type StrategySetupCode } from './vendor/strategy-setup';
+import { validChiselTypes, isStrategySetupCode, publicStrategySetup, type StrategySetupCode } from './vendor/strategy-setup';
 
 // The pinned reader validates the common row and total schema. Newer loot versions
 // use the same fields and select how players should interpret market changes.
@@ -40,7 +40,7 @@ export function safeDetail(value: unknown, id: string, snapshot: string | null =
       if (!isStrategySetupCode(setup.value) || !('league' in value) || setup.value.league !== value.league)
         throw Error('Invalid Covens setup');
       enrichedSetup = setup.value;
-      const { covens: _covens, deliriumOrbTypes: _orbTypes, ...base } = enrichedSetup;
+      const { covens: _covens, deliriumOrbTypes: _orbTypes, chiselTypes: _chiselTypes, ...base } = enrichedSetup;
       value = { ...value, reusable_setup: { ...setup, value: base } };
     }
   }
@@ -57,7 +57,7 @@ export function safeDetail(value: unknown, id: string, snapshot: string | null =
 }
 export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePage {
   const methods: Array<number | undefined> = [];
-  const extensions: Pick<EvidenceRun, 'covens' | 'cost_split' | 'thread_cost_corrected'>[] = [];
+  const extensions: Pick<EvidenceRun, 'covens' | 'cost_split' | 'thread_cost_corrected' | 'chisel_rows'>[] = [];
   if (value && typeof value === 'object' && 'runs' in value && Array.isArray(value.runs)) {
     if (value.runs.length > 100) throw Error('Invalid evidence page size');
     value = { ...value, runs: value.runs.map((raw: unknown) => {
@@ -67,11 +67,11 @@ export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePa
         extensions.push({});
         return entry;
       }
-      const { covens, cost_split, thread_cost_corrected, booked_item_costs, ...run } = entry as { covens: unknown; cost_split?: unknown; thread_cost_corrected?: unknown; booked_item_costs?: unknown };
+      const { covens, cost_split, thread_cost_corrected, booked_item_costs, chisel_rows, ...run } = entry as { covens: unknown; cost_split?: unknown; thread_cost_corrected?: unknown; booked_item_costs?: unknown; chisel_rows?: unknown };
       const observed = 'observed' in run ? run.observed : null;
       const maps = observed && typeof observed === 'object' && 'map_count' in observed ? observed.map_count : null;
       if (covens !== null && !validCovens(covens, maps)) throw Error('Invalid Covens observations');
-      const extension: Pick<EvidenceRun, 'covens' | 'cost_split' | 'thread_cost_corrected'> = { covens: covens as CovensFields | null };
+      const extension: Pick<EvidenceRun, 'covens' | 'cost_split' | 'thread_cost_corrected' | 'chisel_rows'> = { covens: covens as CovensFields | null };
       if (Object.hasOwn(entry, 'cost_split')) {
         if (detail.league !== 'Covens' || !covens || !cost_split || typeof cost_split !== 'object' ||
             Object.keys(cost_split).length !== 2 || !('map_and_rolling_chaos' in cost_split) ||
@@ -92,6 +92,15 @@ export function safeEvidence(value: unknown, detail: StrategyDetail): EvidencePa
           !keys.every(key => Object.hasOwn(booked_item_costs, key)) ||
           Object.values(booked_item_costs).some(v => typeof v !== 'number' || !Number.isFinite(v) || v < 0))
           throw Error('Invalid booked item costs');
+      }
+      if (chisel_rows !== undefined) {
+        if (!Array.isArray(chisel_rows) || !validChiselTypes(chisel_rows.map(r=>r?.name)) ||
+          chisel_rows.some(r=>!r || Object.keys(r).sort().join(',') !== 'maps,name,price,split' ||
+            !Number.isSafeInteger(r.maps) || r.maps <= 0 || !Number.isFinite(r.price) || r.price < 0 ||
+            typeof r.split !== 'boolean' || r.split !== chisel_rows[0].split) ||
+          typeof maps !== 'number' || chisel_rows.reduce((n,r)=>n+r.maps,0)>maps)
+          throw Error('Invalid mixed chisel evidence');
+        extension.chisel_rows = chisel_rows;
       }
       extensions.push(extension);
       return run;

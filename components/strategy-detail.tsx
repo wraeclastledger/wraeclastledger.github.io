@@ -121,6 +121,15 @@ export function Stat({
   );
 }
 
+export function ChiselRows({rows}: {rows: EvidenceRun['chisel_rows']}) {
+  return rows?.map(row => (
+    <div className="wl-setup-line" key={row.name}>
+      <ItemName name={setupItemName('chisel',row.name)!}> · {row.maps} maps × {row.price}c{row.split ? ' (split)' : ''}</ItemName>
+      <strong>{money(row.price * row.maps / (row.split ? 2 : 1))}</strong>
+    </div>
+  ));
+}
+
 export function ItemName({
   name,
   identity,
@@ -622,6 +631,7 @@ export function RunEvidence({ run, children }: { run: EvidenceRun; children?: Re
             <h3>Contributed setup</h3>
 
             <SetupItems setup={run.setup} costs={run.cost_breakdown} />
+            <ChiselRows rows={run.chisel_rows}/>
             {children}
 
             <p className="footnote">

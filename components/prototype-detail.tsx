@@ -18,7 +18,7 @@ import { authorLabel } from '../lib/safe-api';
 import { PublicAuthor } from './public-author';
 import { Copy, ExternalLink, Globe, History } from 'lucide-react';
 import { AtlasTreeIcon } from './atlas-tree-icon';
-import { Tags, ItemName, LootEvidence } from './strategy-detail';
+import { Tags, ItemName, LootEvidence, ChiselRows } from './strategy-detail';
 import { useDisclosure } from '../lib/disclosures';
 import { isSafeStrategyAtlasUrl } from '../lib/vendor/setup-code.js';
 import {
@@ -101,6 +101,7 @@ export default function PrototypeDetail({
   const price = recordedDivinePrice(s, evidence);
   const costs = displayedCosts(s, evidence);
   const costRows = historicalCostRows(s, evidence);
+  const mixedChisels = matchingSingleRun(s,evidence)?.chisel_rows;
   const covens = matchingSingleRun(s, evidence)?.covens;
   const runs = matchingRuns(s, evidence);
   const mixedLoot = useMemo(() => s.loot && price == null ? pooledLootDivines(s.loot, runs) : null,
@@ -110,12 +111,12 @@ export default function PrototypeDetail({
     astro = setupItemName('astrolabe', setup.astrolabe);
   const deli = setupItemName('delirium', setup.delirium?.type ?? null);
   const hasItems = Boolean(pooled?.items.length || pooled?.purchase || covens?.originator_purchase?.bought ||
-    setup.scarabs.length || chisel || astro || deli || covens?.threads?.length || covens?.ember ||
+    mixedChisels?.length || setup.scarabs.length || chisel || astro || deli || covens?.threads?.length || covens?.ember ||
     covens?.enchants?.length || covens?.deified_maps);
   const itemsByRun = !hasItems && s.league === 'Covens' && (s.coverage.run_count ?? 0) > 1 &&
     runs?.some(run => run.covens?.threads?.length || run.covens?.ember ||
       run.covens?.enchants?.length || run.covens?.deified_maps || run.covens?.originator_purchase?.bought ||
-      run.setup.scarabs.length || setupItemName('chisel', run.setup.chisel) || run.setup.delirium?.count_per_map ||
+      run.chisel_rows?.length || run.setup.scarabs.length || setupItemName('chisel', run.setup.chisel) || run.setup.delirium?.count_per_map ||
       setupItemName('astrolabe', run.setup.astrolabe));
   const atlasUrl = a?.url && isSafeStrategyAtlasUrl(a.url) ? a.url : null;
   const hasAtlasPoints = a?.points != null || a?.points_max != null;
@@ -301,7 +302,8 @@ export default function PrototypeDetail({
                 )}
               </div>
             ))}
-            {(chisel || deli || astro) && <div className="setup-additional-items">
+            {(mixedChisels?.length || chisel || deli || astro) && <div className="setup-additional-items">
+            <ChiselRows rows={mixedChisels}/>
             {chisel && (
               <div className="wl-setup-line">
                 <ItemName name={chisel} />

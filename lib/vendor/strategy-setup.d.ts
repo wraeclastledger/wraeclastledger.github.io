@@ -11,6 +11,7 @@ export interface StrategySetupCode {
     league: string;
     mapType: '6-mod' | '8-mod';
     chisel: string | null;
+    chiselTypes?: string[];
     scarabs: string[];
     delirium: {
         type: string;
@@ -64,6 +65,7 @@ export interface SetupHistory {
     atlasPointsMax: number | null;
     scarabPrices: (number | null)[];
 }
+export declare function validChiselTypes(value: unknown): value is string[];
 export declare function isStrategySetupCode(value: unknown): value is StrategySetupCode;
 export declare function encodeStrategySetupCode(value: StrategySetupCode): string;
 export declare function decodeStrategySetupCode(input: string): StrategySetupCode | null;
